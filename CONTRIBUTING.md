@@ -1,4 +1,4 @@
-# Contributing to Easy Tweet Deleter
+# Contributing to Easy Post Deleter
 
 Thank you for your interest in contributing! This project aims to stay lightweight, reliable, and privacy-first.
 
@@ -17,7 +17,7 @@ Thank you for your interest in contributing! This project aims to stay lightweig
 
 ## Adding a New Language (i18n)
 
-Easy Tweet Deleter uses plain-text SAPUI5/Fiori-style `.properties` files (`key=value`), so adding a new language requires **no JavaScript changes**:
+Easy Post Deleter uses plain-text SAPUI5/Fiori-style `.properties` files (`key=value`), so adding a new language requires **no JavaScript changes**:
 
 1. Copy `i18n/i18n.properties` to `i18n/i18n_<code>.properties` (for example, `i18n/i18n_it.properties` for Italian).
 2. Translate the values on the right side of `=` while keeping the keys and placeholders (`{0}`, `{1}`, `{2}`) unchanged.

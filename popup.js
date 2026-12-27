@@ -486,7 +486,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'easy-tweet-deleter-protected.json';
+            a.download = 'easy-post-deleter-protected.json';
             a.click();
             URL.revokeObjectURL(url);
         });

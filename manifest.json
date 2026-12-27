@@ -1,6 +1,6 @@
 {
     "manifest_version": 3,
-    "name": "Easy Tweet Deleter",
+    "name": "Easy Post Deleter",
     "version": "1.0.0",
     "description": "Unofficial open-source tool for personal post management & safe bulk deletion on X (not affiliated with X Corp.).",
     "permissions": [
@@ -16,7 +16,7 @@
         "128": "icons/icon128.png"
     },
     "action": {
-        "default_title": "Easy Tweet Deleter",
+        "default_title": "Easy Post Deleter",
         "default_popup": "popup.html",
         "default_icon": {
             "16": "icons/icon16.png",

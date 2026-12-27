@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Easy Tweet Deleter** does not collect, store, transmit, or share any personal data.
+**Easy Post Deleter** does not collect, store, transmit, or share any personal data.
 
 ## Data Storage
 
@@ -18,11 +18,11 @@ The extension uses Chrome's local storage API (`chrome.storage.local`) solely to
 
 These values never leave your browser.
 
-## Network Activity
+## No Scraping, Crawling, or External Network Activity
 
-The extension makes **no** external network requests, loads no remote scripts, and includes no analytics or telemetry.
+The extension is **not** a scraper or crawler. It does not crawl timelines, harvest third-party data, make external network requests, load remote scripts, or include any analytics or telemetry.
 
 ## Permissions
 
 - **`storage`:** Required to remember your protected posts, selection queue, active bulk job progress, and panel visibility.
-- **`https://x.com/*`, `https://twitter.com/*`:** Required to render the quick-delete UI on X/Twitter pages.
+- **`https://x.com/*`, `https://twitter.com/*`:** Required to render the quick-delete UI on X web pages (including legacy domain redirects).

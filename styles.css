@@ -373,3 +373,45 @@
     opacity: 0.28;
     cursor: not-allowed;
 }
+
+.etd-inline-btn svg,
+.etd-btn svg,
+.etd-pill-btn svg {
+    pointer-events: none;
+}
+
+/* React-safe replacement for X's Boost/Promote pill button */
+.etd-replaced-boost {
+    display: none !important;
+}
+
+.etd-boost-del-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    height: 32px;
+    min-width: 72px;
+    padding: 0 16px;
+    margin-inline-end: 4px;
+    border: none;
+    border-radius: 9999px;
+    background: #f4212e;
+    color: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.etd-boost-del-pill:hover:not(:disabled) {
+    background: #dc1d29;
+}
+
+.etd-boost-del-pill:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}

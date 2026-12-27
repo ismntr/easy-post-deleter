@@ -60,6 +60,27 @@
         'المزيد'
     ]);
 
+    const BOOST_LABELS = new Set([
+        'boost',
+        'promote',
+        'öne çıkar',
+        'tanıt',
+        'impulsar',
+        'promocionar',
+        'booster',
+        'promouvoir',
+        'bewerben',
+        'boosten',
+        'turbinar',
+        'promover',
+        'продвигать',
+        'プロモート',
+        'ブースト',
+        '홍보',
+        '推广',
+        'ترويج'
+    ]);
+
     const STATUS_PATH_REGEX = /\/(?:status|statuses|post)\/(\d+)/i;
 
     // Conservative pacing aligned with X's ~50 deletions / 15 min threshold
@@ -343,6 +364,60 @@
 
     function findCaretButton(container) {
         return findCaretButtonsIn(container)[0] || null;
+    }
+
+    function findBoostButton(container) {
+        if (!container || typeof container.querySelector !== 'function') return null;
+
+        const direct = Array.from(
+            container.querySelectorAll('[data-testid="promoteButton"], a[href*="/quick_promote"], a[href*="/promote"]')
+        ).find((el) => !el.closest('[role="group"]') && !el.classList.contains('etd-boost-del-pill'));
+        if (direct) return direct;
+
+        const candidates = Array.from(container.querySelectorAll('button, a, [role="button"]'));
+        for (const el of candidates) {
+            if (el.closest('[role="group"]') || el.closest('.etd-card-actions') || el.classList.contains('etd-boost-del-pill')) {
+                continue;
+            }
+            const text = (el.textContent || '').trim().toLowerCase();
+            if (BOOST_LABELS.has(text)) {
+                return el;
+            }
+        }
+        return null;
+    }
+
+    function injectBoostReplacement(article) {
+        if (!article || article.querySelector('.etd-boost-del-pill')) return false;
+        const boostBtn = findBoostButton(article);
+        if (!boostBtn || !boostBtn.parentElement) return false;
+
+        const rect = boostBtn.getBoundingClientRect();
+        const pillBtn = document.createElement('button');
+        pillBtn.type = 'button';
+        pillBtn.className = 'etd-boost-del-pill';
+        pillBtn.textContent = t('btn.deleteShort');
+
+        if (rect.height >= 26 && rect.height <= 44) {
+            pillBtn.style.height = `${Math.round(rect.height)}px`;
+        }
+        if (rect.width >= 56 && rect.width <= 140) {
+            pillBtn.style.minWidth = `${Math.round(rect.width)}px`;
+        }
+
+        const stopPress = (e) => e.stopPropagation();
+        pillBtn.addEventListener('pointerdown', stopPress);
+        pillBtn.addEventListener('mousedown', stopPress);
+        pillBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const id = getTweetId(article) || article.querySelector('.etd-card-actions')?.getAttribute('data-etd-tweet-id');
+            runDeleteSequence(article, id);
+        });
+
+        boostBtn.classList.add('etd-replaced-boost');
+        boostBtn.parentElement.insertBefore(pillBtn, boostBtn);
+        return true;
     }
 
     function getTweetContainers(root = document) {
@@ -802,50 +877,79 @@
         }
     }
 
+    function setBtnIcon(btn, iconKey) {
+        if (!btn || btn.dataset.icon === iconKey) return;
+        btn.dataset.icon = iconKey;
+        btn.innerHTML = ICONS[iconKey];
+    }
+
+    function setBtnTitle(btn, title) {
+        if (!btn || btn.title === title) return;
+        btn.title = title;
+        btn.setAttribute('aria-label', title);
+    }
+
     function syncCardUI(bar, container) {
         if (!bar) return;
 
         const tweetId = getTweetId(container) || bar.getAttribute('data-etd-tweet-id') || '';
-        if (tweetId) bar.setAttribute('data-etd-tweet-id', tweetId);
+        if (tweetId && bar.getAttribute('data-etd-tweet-id') !== tweetId) {
+            bar.setAttribute('data-etd-tweet-id', tweetId);
+        }
 
         const isProtected = Boolean(tweetId && state.protectedIds.has(tweetId));
         const isSelected = Boolean(tweetId && state.selectedIds.has(tweetId));
         const isBulkActive = Boolean(state.activeJob?.active);
+        const isDetailPage = Boolean(getStatusIdFromUrl());
+        bar.dataset.etdDetail = isDetailPage ? '1' : '0';
 
         const selectBtn = bar.querySelector('.etd-inline-select');
         const protectBtn = bar.querySelector('.etd-inline-lock');
         const delBtn = bar.querySelector('.etd-inline-del');
 
         if (selectBtn) {
-            selectBtn.innerHTML = isSelected ? ICONS.check : ICONS.checkboxEmpty;
+            selectBtn.classList.toggle('etd-hidden', isDetailPage);
+            setBtnIcon(selectBtn, isSelected ? 'check' : 'checkboxEmpty');
             selectBtn.classList.toggle('etd-is-selected', isSelected);
             selectBtn.disabled = !tweetId || isProtected || isBulkActive;
-            selectBtn.title = !tweetId
-                ? t('card.postIdNotFound')
-                : isProtected
-                    ? t('error.protectedPost')
-                    : isSelected
-                        ? t('card.unselectPost')
-                        : t('card.selectPost');
-            selectBtn.setAttribute('aria-label', selectBtn.title);
+            setBtnTitle(
+                selectBtn,
+                !tweetId
+                    ? t('card.postIdNotFound')
+                    : isProtected
+                        ? t('error.protectedPost')
+                        : isSelected
+                            ? t('card.unselectPost')
+                            : t('card.selectPost')
+            );
         }
 
         if (protectBtn) {
-            protectBtn.innerHTML = isProtected ? ICONS.lock : ICONS.unlock;
+            setBtnIcon(protectBtn, isProtected ? 'lock' : 'unlock');
             protectBtn.classList.toggle('etd-is-protected', isProtected);
             protectBtn.disabled = !tweetId || isBulkActive;
-            protectBtn.title = !tweetId
-                ? t('card.postIdNotFound')
-                : isProtected
-                    ? t('card.unprotectPost')
-                    : t('card.protectPost');
-            protectBtn.setAttribute('aria-label', protectBtn.title);
+            setBtnTitle(
+                protectBtn,
+                !tweetId
+                    ? t('card.postIdNotFound')
+                    : isProtected
+                        ? t('card.unprotectPost')
+                        : t('card.protectPost')
+            );
+        }
+
+        const boostPill = container ? container.querySelector('.etd-boost-del-pill') : null;
+        if (boostPill) {
+            const shortLabel = t('btn.deleteShort');
+            if (boostPill.textContent !== shortLabel) boostPill.textContent = shortLabel;
+            boostPill.disabled = !state.disclaimerAccepted || isProtected || isBulkActive || state.isBusy;
+            setBtnTitle(boostPill, isProtected ? t('error.protectedPost') : t('card.quickDelete'));
         }
 
         if (delBtn) {
+            delBtn.classList.toggle('etd-hidden', Boolean(boostPill));
             delBtn.disabled = !state.disclaimerAccepted || isProtected || state.isBusy || isBulkActive;
-            delBtn.title = isProtected ? t('error.protectedPost') : t('card.quickDelete');
-            delBtn.setAttribute('aria-label', delBtn.title);
+            setBtnTitle(delBtn, isProtected ? t('error.protectedPost') : t('card.quickDelete'));
         }
     }
 
@@ -1271,10 +1375,16 @@
 
     function injectInlineControls() {
         const articles = getTweetContainers();
+        const isDetailKey = getStatusIdFromUrl() ? '1' : '0';
         for (const article of articles) {
+            const replacedBoost = injectBoostReplacement(article);
             const existing = article.querySelector('.etd-card-actions');
             if (existing) {
-                syncCardUI(existing, article);
+                const currentId = getTweetId(article) || '';
+                const prevId = existing.getAttribute('data-etd-tweet-id') || '';
+                if (replacedBoost || currentId !== prevId || existing.dataset.etdDetail !== isDetailKey) {
+                    syncCardUI(existing, article);
+                }
                 continue;
             }
 
@@ -1287,6 +1397,10 @@
             const bar = document.createElement('div');
             bar.className = 'etd-card-actions';
             bar._etdOwner = article;
+
+            const stopPress = (e) => e.stopPropagation();
+            bar.addEventListener('pointerdown', stopPress);
+            bar.addEventListener('mousedown', stopPress);
 
             const selectBtn = document.createElement('button');
             selectBtn.type = 'button';
@@ -1311,7 +1425,7 @@
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
             delBtn.className = 'etd-inline-btn etd-inline-del';
-            delBtn.innerHTML = ICONS.trash;
+            setBtnIcon(delBtn, 'trash');
             delBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -1332,6 +1446,7 @@
             injectInlineControls();
             if (window.location.href !== state.lastUrl) {
                 state.lastUrl = window.location.href;
+                syncAllCardsUI();
                 syncUI();
             } else {
                 const prevId = state.currentOpenTweetId;
@@ -1438,8 +1553,21 @@
         }
     );
 
-    const observer = new MutationObserver(() => {
-        scheduleRefresh();
+    const observer = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+            const target = m.target;
+            if (
+                target &&
+                target.nodeType === 1 &&
+                (target.closest('#etd-panel') ||
+                    target.closest('.etd-card-actions') ||
+                    target.closest('.etd-boost-del-pill'))
+            ) {
+                continue;
+            }
+            scheduleRefresh();
+            return;
+        }
     });
     observer.observe(document.body, { childList: true, subtree: true });
 })();

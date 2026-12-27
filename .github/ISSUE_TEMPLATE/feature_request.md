@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an improvement for Easy Tweet Deleter
+about: Suggest an improvement for Easy Post Deleter
 title: "[Feature]: "
 labels: enhancement
 assignees: ""

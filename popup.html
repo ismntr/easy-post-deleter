@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Easy Tweet Deleter</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <header class="popup-header">
+        <div class="brand">
+            <span class="brand-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                    <path d="M10 11v6"/>
+                    <path d="M14 11v6"/>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                </svg>
+            </span>
+            <span class="brand-title">Easy Tweet Deleter</span>
+        </div>
+
+        <label class="switch-mini" title="Show/Hide floating panel">
+            <input type="checkbox" id="header-panel-toggle">
+            <span class="switch-slider"></span>
+        </label>
+    </header>
+
+    <nav class="tab-bar" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="stats" role="tab" aria-selected="true">
+            <span data-i18n="popup.tabStats">Stats</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="protected" role="tab" aria-selected="false">
+            <span data-i18n="popup.tabProtected">Protected</span>
+            <span id="tab-protected-badge" class="tab-badge">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="settings" role="tab" aria-selected="false">
+            <span data-i18n="popup.tabSettings">Settings</span>
+        </button>
+    </nav>
+
+    <main class="tab-content">
+        <!-- STATS TAB -->
+        <section id="panel-stats" class="tab-panel active">
+            <div id="active-job-banner" class="job-banner hidden">
+                <span class="job-dot"></span>
+                <span id="active-job-text"></span>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card kpi-sky">
+                    <span class="kpi-label" data-i18n="popup.totalDeleted">Total Deleted</span>
+                    <span id="kpi-total" class="kpi-value">0</span>
+                </div>
+                <div class="kpi-card kpi-emerald">
+                    <span class="kpi-label" data-i18n="popup.todayDeleted">Today</span>
+                    <span id="kpi-today" class="kpi-value">0</span>
+                </div>
+                <div class="kpi-card kpi-amber">
+                    <span class="kpi-label" data-i18n="popup.protectedCount">Protected</span>
+                    <span id="kpi-protected" class="kpi-value">0</span>
+                </div>
+                <div class="kpi-card kpi-crimson">
+                    <span class="kpi-label" data-i18n="popup.selectedCount">Queued</span>
+                    <span id="kpi-selected" class="kpi-value">0</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2 data-i18n="popup.chartTitle7d">Last 7 Days</h2>
+                </div>
+                <div id="bar-chart" class="bar-chart"></div>
+                <p id="bar-chart-empty" class="empty-note hidden" data-i18n="popup.chartNoData">No deletions recorded yet.</p>
+            </div>
+
+            <div class="card breakdown-card">
+                <div class="card-head">
+                    <h2 data-i18n="popup.breakdownTitle">Overview</h2>
+                </div>
+                <div class="breakdown-body">
+                    <svg class="donut-svg" viewBox="0 0 100 100" aria-hidden="true">
+                        <circle class="donut-track" cx="50" cy="50" r="38" />
+                        <circle id="donut-deleted" class="donut-seg seg-sky" cx="50" cy="50" r="38" />
+                        <circle id="donut-protected" class="donut-seg seg-amber" cx="50" cy="50" r="38" />
+                        <circle id="donut-queued" class="donut-seg seg-crimson" cx="50" cy="50" r="38" />
+                        <text id="donut-center" class="donut-center" x="50" y="54" text-anchor="middle">0</text>
+                    </svg>
+                    <ul class="donut-legend">
+                        <li><span class="leg-dot sky"></span><span data-i18n="popup.totalDeleted">Total Deleted</span><strong id="leg-deleted">0</strong></li>
+                        <li><span class="leg-dot amber"></span><span data-i18n="popup.protectedCount">Protected</span><strong id="leg-protected">0</strong></li>
+                        <li><span class="leg-dot crimson"></span><span data-i18n="popup.selectedCount">Queued</span><strong id="leg-queued">0</strong></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2 data-i18n="popup.recentTitle">Recent Deletions</h2>
+                </div>
+                <ul id="recent-list" class="recent-list"></ul>
+                <p id="recent-empty" class="empty-note hidden" data-i18n="popup.recentEmpty">Deleted posts will appear here.</p>
+            </div>
+        </section>
+
+        <!-- PROTECTED POSTS TAB -->
+        <section id="panel-protected" class="tab-panel">
+            <div class="card tool-card">
+                <input type="search" id="protected-search" class="input" data-i18n-placeholder="popup.searchPlaceholder" placeholder="Search ID or text...">
+                <div class="add-row">
+                    <input type="text" id="protected-add-input" class="input" data-i18n-placeholder="popup.addPlaceholder" placeholder="Paste post URL or ID...">
+                    <button type="button" id="protected-add-btn" class="btn-sky" data-i18n="popup.addBtn">Add</button>
+                </div>
+                <div id="protected-feedback" class="feedback hidden"></div>
+            </div>
+
+            <div class="card table-card">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th data-i18n="popup.colPost">Post</th>
+                            <th class="col-date" data-i18n="popup.colSaved">Saved</th>
+                            <th class="col-act" data-i18n="popup.colAction">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="protected-tbody"></tbody>
+                </table>
+                <div id="protected-empty" class="empty-note hidden" data-i18n="popup.emptyProtected">No protected posts yet.</div>
+            </div>
+
+            <div class="footer-bar">
+                <button type="button" id="export-btn" class="btn-outline btn-xs" data-i18n="popup.exportBtn">Export JSON</button>
+                <button type="button" id="import-btn" class="btn-outline btn-xs" data-i18n="popup.importBtn">Import JSON</button>
+                <input type="file" id="import-file" accept=".json,application/json" class="hidden">
+                <button type="button" id="clear-protected-btn" class="btn-danger-outline btn-xs push-end" data-i18n="popup.clearAllBtn">Clear All</button>
+            </div>
+        </section>
+
+        <!-- SETTINGS TAB -->
+        <section id="panel-settings" class="tab-panel">
+            <div class="card setting-list">
+                <div class="setting-row">
+                    <div>
+                        <strong data-i18n="popup.settingPanel">Floating panel on X</strong>
+                        <span data-i18n="popup.settingPanelHint">Show control bar in bottom-right</span>
+                    </div>
+                    <label class="switch-mini">
+                        <input type="checkbox" id="setting-panel-toggle">
+                        <span class="switch-slider"></span>
+                    </label>
+                </div>
+
+                <div class="setting-row">
+                    <strong data-i18n="popup.settingLang">Language</strong>
+                    <select id="setting-lang" class="select"></select>
+                </div>
+            </div>
+
+            <div class="card setting-list">
+                <div class="setting-row col">
+                    <div class="range-head">
+                        <strong data-i18n="popup.settingMinDelay">Min delay (sec)</strong>
+                        <code id="val-min-delay">4.5s</code>
+                    </div>
+                    <input type="range" id="setting-min-delay" min="3" max="20" step="0.5" value="4.5">
+                </div>
+
+                <div class="setting-row col">
+                    <div class="range-head">
+                        <strong data-i18n="popup.settingMaxDelay">Max delay (sec)</strong>
+                        <code id="val-max-delay">7.5s</code>
+                    </div>
+                    <input type="range" id="setting-max-delay" min="4" max="30" step="0.5" value="7.5">
+                </div>
+
+                <div class="setting-row col">
+                    <div class="range-head">
+                        <strong data-i18n="popup.settingCooldown">Cooldown batch size</strong>
+                        <code id="val-cooldown">40</code>
+                    </div>
+                    <input type="range" id="setting-cooldown" min="10" max="50" step="5" value="40">
+                </div>
+
+                <div class="setting-row">
+                    <button type="button" id="reset-defaults-btn" class="btn-outline btn-xs" data-i18n="popup.resetDefaults">Reset defaults</button>
+                </div>
+            </div>
+
+            <div class="card action-row-card">
+                <button type="button" id="clear-queue-btn" class="btn-outline btn-xs"></button>
+                <button type="button" id="reset-stats-btn" class="btn-danger-outline btn-xs" data-i18n="popup.resetStatsBtn">Reset stats</button>
+            </div>
+
+            <footer class="popup-footer">
+                <a href="https://x.com" target="_blank" rel="noopener noreferrer" class="btn-sky btn-xs" data-i18n="popup.openX">Open X</a>
+                <div class="footer-links">
+                    <a href="https://github.com/ismntr/easy-tweet-deleter" target="_blank" rel="noopener noreferrer">GitHub</a> ·
+                    <a href="https://github.com/ismntr/easy-tweet-deleter/blob/main/DISCLAIMER.md" target="_blank" rel="noopener noreferrer">Disclaimer</a>
+                </div>
+            </footer>
+        </section>
+    </main>
+
+    <script src="i18n.js"></script>
+    <script src="popup.js"></script>
+</body>
+</html>

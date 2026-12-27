@@ -70,26 +70,37 @@
     const COOLDOWN_MS = 15 * 60 * 1000;
     const MAX_CONSECUTIVE_FAILURES = 3;
 
+    const DEFAULT_SETTINGS = {
+        minDelaySec: 4.5,
+        maxDelaySec: 7.5,
+        cooldownBatch: 40
+    };
+
     const STORAGE_KEYS = {
         visible: 'etdVisible',
         protectedIds: 'etdProtectedIds',
+        protectedMeta: 'etdProtectedMeta',
         selectedIds: 'etdSelectedIds',
         bulkJob: 'etdBulkJob',
         language: 'etdLanguage',
-        disclaimerAccepted: 'etdDisclaimerAccepted'
+        disclaimerAccepted: 'etdDisclaimerAccepted',
+        stats: 'etdStats',
+        settings: 'etdSettings'
     };
 
     const state = {
         isVisible: true,
         isBusy: false,
         protectedIds: new Set(),
+        protectedMeta: {},
         selectedIds: new Set(),
         activeJob: null,
         bulkCancelRequested: false,
         lastUrl: window.location.href,
         currentOpenTweetId: null,
         isLangMenuOpen: false,
-        disclaimerAccepted: false
+        disclaimerAccepted: false,
+        settings: { ...DEFAULT_SETTINGS }
     };
 
     let panelEl = null;
@@ -197,9 +208,79 @@
         chrome.storage.local.set({ [STORAGE_KEYS.disclaimerAccepted]: true });
     }
 
+    function normalizeSettings(raw) {
+        const min = Math.max(3, Math.min(30, Number(raw?.minDelaySec) || DEFAULT_SETTINGS.minDelaySec));
+        const max = Math.max(min + 1, Math.min(60, Number(raw?.maxDelaySec) || DEFAULT_SETTINGS.maxDelaySec));
+        const batch = Math.max(10, Math.min(50, Math.round(Number(raw?.cooldownBatch) || DEFAULT_SETTINGS.cooldownBatch)));
+        return { minDelaySec: min, maxDelaySec: max, cooldownBatch: batch };
+    }
+
+    function getTodayKey() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
     function saveProtectedIds() {
         chrome.storage.local.set({
-            [STORAGE_KEYS.protectedIds]: Array.from(state.protectedIds)
+            [STORAGE_KEYS.protectedIds]: Array.from(state.protectedIds),
+            [STORAGE_KEYS.protectedMeta]: state.protectedMeta
+        });
+    }
+
+    function extractTweetSnippet(container) {
+        if (!container) return '';
+        const textEl = container.querySelector('[data-testid="tweetText"], div[lang], p');
+        let raw = '';
+        if (textEl) {
+            raw = textEl.textContent || '';
+        } else {
+            const clone = container.cloneNode(true);
+            clone.querySelectorAll('.etd-card-actions, button, [role="group"], time').forEach((n) => n.remove());
+            raw = clone.textContent || '';
+        }
+        const cleaned = raw.replace(/\s+/g, ' ').trim();
+        return cleaned.length > 90 ? `${cleaned.slice(0, 87)}...` : cleaned;
+    }
+
+    function recordDeletionStat(tweetId) {
+        chrome.storage.local.get([STORAGE_KEYS.stats], (res) => {
+            const existing = res[STORAGE_KEYS.stats] && typeof res[STORAGE_KEYS.stats] === 'object'
+                ? res[STORAGE_KEYS.stats]
+                : { totalDeleted: 0, dailyDeleted: {}, recentHistory: [], lastDeletedAt: null };
+
+            const today = getTodayKey();
+            const daily = { ...(existing.dailyDeleted || {}) };
+            daily[today] = (Number(daily[today]) || 0) + 1;
+
+            // Keep only the last 30 days
+            const sortedDays = Object.keys(daily).sort();
+            if (sortedDays.length > 30) {
+                for (const day of sortedDays.slice(0, sortedDays.length - 30)) {
+                    delete daily[day];
+                }
+            }
+
+            const nowIso = new Date().toISOString();
+            const history = Array.isArray(existing.recentHistory) ? existing.recentHistory.slice() : [];
+            if (tweetId) {
+                history.unshift({
+                    id: tweetId,
+                    url: `https://x.com/i/status/${tweetId}`,
+                    deletedAt: nowIso
+                });
+            }
+
+            chrome.storage.local.set({
+                [STORAGE_KEYS.stats]: {
+                    totalDeleted: (Number(existing.totalDeleted) || 0) + 1,
+                    dailyDeleted: daily,
+                    recentHistory: history.slice(0, 30),
+                    lastDeletedAt: nowIso
+                }
+            });
         });
     }
 
@@ -464,13 +545,21 @@
         return { container: parent, before: caret };
     }
 
-    function toggleProtectTweet(tweetId) {
+    function toggleProtectTweet(tweetId, container = null) {
         if (!tweetId) return;
 
         if (state.protectedIds.has(tweetId)) {
             state.protectedIds.delete(tweetId);
+            delete state.protectedMeta[tweetId];
         } else {
             state.protectedIds.add(tweetId);
+            const targetEl = container || findTweetElementById(tweetId);
+            state.protectedMeta[tweetId] = {
+                id: tweetId,
+                url: `https://x.com/i/status/${tweetId}`,
+                snippet: extractTweetSnippet(targetEl),
+                savedAt: new Date().toISOString()
+            };
             if (state.selectedIds.delete(tweetId)) {
                 saveSelectedIds();
             }
@@ -831,6 +920,7 @@
             if (resolvedId && state.selectedIds.delete(resolvedId)) {
                 saveSelectedIds();
             }
+            recordDeletionStat(resolvedId);
 
             if (!silentStatus) setStatus(t('status.deleted'));
             result = { ok: true };
@@ -906,7 +996,8 @@
                     continue;
                 }
 
-                if (job.deletedSinceCooldown >= COOLDOWN_BATCH_SIZE) {
+                const batchLimit = state.settings.cooldownBatch || COOLDOWN_BATCH_SIZE;
+                if (job.deletedSinceCooldown >= batchLimit) {
                     const completedCooldown = await waitWithStepBar(
                         COOLDOWN_MS,
                         (remaining) => t('status.cooldown', [formatCountdown(remaining), job.deleted, job.total]),
@@ -918,10 +1009,12 @@
                 }
 
                 const nextIndex = job.deleted + job.failed + job.skipped + 1;
+                const minMs = (state.settings.minDelaySec || MIN_DELAY_MS / 1000) * 1000;
+                const maxMs = (state.settings.maxDelaySec || MAX_DELAY_MS / 1000) * 1000;
                 const delayMs =
                     job.deleted === 0 && job.failed === 0
                         ? INITIAL_LEAD_MS
-                        : randomInt(MIN_DELAY_MS, MAX_DELAY_MS);
+                        : randomInt(minMs, maxMs);
 
                 const completedWait = await waitWithStepBar(
                     delayMs,
@@ -1076,7 +1169,7 @@
                 setStatus(t('error.openPostFirst'), true, 1800);
                 return;
             }
-            toggleProtectTweet(state.currentOpenTweetId);
+            toggleProtectTweet(state.currentOpenTweetId, findOpenTweet());
         });
 
         deleteBtn = document.createElement('button');
@@ -1212,7 +1305,7 @@
                 e.preventDefault();
                 e.stopPropagation();
                 const id = getTweetId(article) || bar.getAttribute('data-etd-tweet-id');
-                toggleProtectTweet(id);
+                toggleProtectTweet(id, article);
             });
 
             const delBtn = document.createElement('button');
@@ -1280,6 +1373,13 @@
             const list = changes[STORAGE_KEYS.protectedIds].newValue;
             state.protectedIds = new Set(Array.isArray(list) ? list : []);
         }
+        if (changes[STORAGE_KEYS.protectedMeta]) {
+            const meta = changes[STORAGE_KEYS.protectedMeta].newValue;
+            state.protectedMeta = meta && typeof meta === 'object' ? meta : {};
+        }
+        if (changes[STORAGE_KEYS.settings]) {
+            state.settings = normalizeSettings(changes[STORAGE_KEYS.settings].newValue);
+        }
         if (changes[STORAGE_KEYS.selectedIds]) {
             const list = changes[STORAGE_KEYS.selectedIds].newValue;
             state.selectedIds = new Set(Array.isArray(list) ? list : []);
@@ -1306,17 +1406,23 @@
         [
             STORAGE_KEYS.visible,
             STORAGE_KEYS.protectedIds,
+            STORAGE_KEYS.protectedMeta,
             STORAGE_KEYS.selectedIds,
             STORAGE_KEYS.bulkJob,
             STORAGE_KEYS.language,
-            STORAGE_KEYS.disclaimerAccepted
+            STORAGE_KEYS.disclaimerAccepted,
+            STORAGE_KEYS.settings
         ],
         async (res) => {
             state.isVisible = typeof res[STORAGE_KEYS.visible] === 'boolean' ? res[STORAGE_KEYS.visible] : true;
             state.protectedIds = new Set(Array.isArray(res[STORAGE_KEYS.protectedIds]) ? res[STORAGE_KEYS.protectedIds] : []);
+            state.protectedMeta = res[STORAGE_KEYS.protectedMeta] && typeof res[STORAGE_KEYS.protectedMeta] === 'object'
+                ? res[STORAGE_KEYS.protectedMeta]
+                : {};
             state.selectedIds = new Set(Array.isArray(res[STORAGE_KEYS.selectedIds]) ? res[STORAGE_KEYS.selectedIds] : []);
             state.activeJob = res[STORAGE_KEYS.bulkJob] && res[STORAGE_KEYS.bulkJob].active ? res[STORAGE_KEYS.bulkJob] : null;
             state.disclaimerAccepted = Boolean(res[STORAGE_KEYS.disclaimerAccepted]);
+            state.settings = normalizeSettings(res[STORAGE_KEYS.settings]);
 
             const savedLang = typeof res[STORAGE_KEYS.language] === 'string' ? res[STORAGE_KEYS.language] : 'auto';
             if (window.ETDi18n) {

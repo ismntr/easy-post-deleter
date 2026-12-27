@@ -29,7 +29,7 @@ X gönderilerini koru, tek tıkla veya toplu sil. %100 yerel, açık kaynak.
 - **🔒 Koru:** Kilitli gönderide silme/seçim pasif olur, yerel hafızada saklanır.
 - **🗑️ Hızlı Sil:** Korumasız gönderide çöp kutusuna bas.
 - **☑️ Toplu Sil:** Gönderileri işaretle → paneldeki **çöp kutusu + sayı** butonuna bas → durum çubuğu doldukça siler (**Stop** ile durdur).
-- **🌐 Dil / Gizle:** Panelden 10 dil seç (`EN`, `TR`... veya Otomatik); `×` ile gizle, eklenti ikonundan aç.
+- **🌐 Dil / Panel / İstatistik:** Eklenti ikonuna tıkla → **İstatistik grafikleri**, **Korunan gönderi tablosu** (link + JSON yedek) ve **Ayarlar**.
 
 ## Hız Limiti Güvenliği
 
@@ -49,6 +49,7 @@ easy-tweet-deleter/
 ├── docs/              # GitHub Pages (index.html, styles.css, app.js)
 ├── i18n/              # 10 dilde .properties dosyaları + languages.json
 ├── icons/             # 16 / 48 / 128 px ikonlar
+├── popup.html / popup.css / popup.js
 ├── background.js
 ├── content.js
 ├── i18n.js
@@ -84,7 +85,7 @@ Protect important X posts, delete in one click or safely in bulk. 100% local, op
 - **🔒 Protect:** Locked posts disable select & delete and stay saved locally.
 - **🗑️ Quick Delete:** Click the trash icon on any unprotected post.
 - **☑️ Bulk Delete:** Check posts → click **trash + count** in the panel → deletes after each pacing bar fills (**Stop** anytime).
-- **🌐 Language / Hide:** Pick from 10 languages (or Auto); hide with `×`, reopen from the toolbar icon.
+- **🌐 Dashboard / Settings:** Click the toolbar icon for **stats & charts**, **protected posts table** (links + JSON backup), and **settings**.
 
 ### Rate-Limit Safety
 

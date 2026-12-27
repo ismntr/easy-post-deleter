@@ -7,6 +7,7 @@
 🇬🇧 **[English below](#english)**
 
 [![İndir (ZIP)](https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_%C4%B0ND%C4%B0R_(ZIP)-Tek_T%C4%B1kla_%C4%B0ndir-f4212e?style=for-the-badge)](https://github.com/ismntr/easy-tweet-deleter/archive/refs/heads/main.zip)
+[![Görsel Rehber & Demo](https://img.shields.io/badge/%F0%9F%8C%90_WEB_S%C4%B0TES%C4%B0-G%C3%B6rsel_Kurulum_%26_Demo-00ba7c?style=for-the-badge)](https://ismntr.github.io/easy-tweet-deleter/)
 
 **X (Twitter)** gönderilerinizi **tek tıkla** veya **hız limitine uygun şekilde toplu** silmenizi sağlayan, silinmesini istemediğiniz gönderileri **korumaya (kilitlemeye)** izin veren, gizlilik odaklı ve ücretsiz tarayıcı eklentisi.
 
@@ -110,6 +111,10 @@ easy-tweet-deleter/
 │   ├── icon16.png
 │   ├── icon48.png
 │   └── icon128.png
+├── docs/
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
 ├── i18n/
 │   ├── languages.json
 │   ├── i18n.properties
@@ -160,6 +165,7 @@ Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.
 ## English
 
 [![Download (ZIP)](https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_DOWNLOAD_(ZIP)-One--Click_Download-f4212e?style=for-the-badge)](https://github.com/ismntr/easy-tweet-deleter/archive/refs/heads/main.zip)
+[![Visual Guide & Demo](https://img.shields.io/badge/%F0%9F%8C%90_WEBSITE-Visual_Guide_%26_Demo-00ba7c?style=for-the-badge)](https://ismntr.github.io/easy-tweet-deleter/)
 
 A lightweight, privacy-first browser extension for **X (Twitter)** featuring **per-post protection**, **multi-select**, and **rate-limit-safe bulk deletion** with **10 built-in languages**.
 

@@ -1,0 +1,12 @@
+[
+    { "code": "en", "name": "English", "file": "i18n.properties" },
+    { "code": "tr", "name": "Türkçe", "file": "i18n_tr.properties" },
+    { "code": "es", "name": "Español", "file": "i18n_es.properties" },
+    { "code": "fr", "name": "Français", "file": "i18n_fr.properties" },
+    { "code": "de", "name": "Deutsch", "file": "i18n_de.properties" },
+    { "code": "pt", "name": "Português", "file": "i18n_pt.properties" },
+    { "code": "ru", "name": "Русский", "file": "i18n_ru.properties" },
+    { "code": "ar", "name": "العربية", "file": "i18n_ar.properties", "rtl": true },
+    { "code": "ja", "name": "日本語", "file": "i18n_ja.properties" },
+    { "code": "zh", "name": "中文", "file": "i18n_zh.properties" }
+]

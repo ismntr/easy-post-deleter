@@ -2,7 +2,7 @@
     "manifest_version": 3,
     "name": "Easy Tweet Deleter",
     "version": "1.0.0",
-    "description": "One-click post deletion for X (Twitter) with an optional safety lock.",
+    "description": "Unofficial open-source tool for personal post management & safe bulk deletion on X (not affiliated with X Corp.).",
     "permissions": [
         "storage"
     ],
@@ -33,12 +33,24 @@
                 "https://twitter.com/*"
             ],
             "js": [
+                "i18n.js",
                 "content.js"
             ],
             "css": [
                 "styles.css"
             ],
             "run_at": "document_idle"
+        }
+    ],
+    "web_accessible_resources": [
+        {
+            "resources": [
+                "i18n/*"
+            ],
+            "matches": [
+                "https://x.com/*",
+                "https://twitter.com/*"
+            ]
         }
     ]
 }

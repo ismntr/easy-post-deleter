@@ -4,10 +4,14 @@
 
 ## Data Storage
 
-The extension uses Chrome's local storage API (`chrome.storage.local`) solely to save two UI preferences on your device:
+The extension uses Chrome's local storage API (`chrome.storage.local`) solely to keep your preferences and queue state on your device:
 
-- `etdLocked` — whether the safety lock is enabled.
+- `etdProtectedIds` — post IDs you marked as protected (never delete).
+- `etdSelectedIds` — post IDs currently selected for bulk deletion.
+- `etdBulkJob` — temporary progress state for an active bulk-delete job (cleared when finished or stopped).
 - `etdVisible` — whether the floating control panel is visible.
+- `etdLanguage` — selected UI language (`auto` or a language code such as `en`, `tr`).
+- `etdDisclaimerAccepted` — whether the first-use legal disclaimer was acknowledged.
 
 These values never leave your browser.
 
@@ -17,5 +21,5 @@ The extension makes **no** external network requests, loads no remote scripts, a
 
 ## Permissions
 
-- **`storage`:** Required to remember your lock and panel visibility preferences.
+- **`storage`:** Required to remember your protected posts, selection queue, active bulk job progress, and panel visibility.
 - **`https://x.com/*`, `https://twitter.com/*`:** Required to render the quick-delete UI on X/Twitter pages.

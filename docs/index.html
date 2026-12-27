@@ -3,348 +3,371 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Easy Tweet Deleter — Safe Post Management for X</title>
+    <title>Easy Tweet Deleter</title>
     <meta name="description" content="Unofficial open-source browser extension for personal post management, per-post protection, and rate-limit-safe bulk deletion on X.">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <!-- Navigation -->
-    <header class="navbar">
-        <div class="container nav-inner">
-            <a href="#top" class="brand">
-                <span class="brand-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="3 6 5 6 21 6"/>
-                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                        <path d="M10 11v6"/>
-                        <path d="M14 11v6"/>
-                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+    <!-- Classic 2014–2015 White Fixed Topbar (46px) -->
+    <header class="topbar">
+        <div class="topbar-inner">
+            <nav class="topbar-nav" aria-label="Primary">
+                <a href="#demo" class="nav-link active" data-section="demo">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
                     </svg>
-                </span>
-                <span class="brand-name">Easy Tweet Deleter</span>
-            </a>
-
-            <nav class="nav-links" aria-label="Primary">
-                <a href="#install" data-i18n="nav.install">Kurulum</a>
-                <a href="#demo" data-i18n="nav.demo">Demo</a>
-                <a href="#safety" data-i18n="nav.safety">Güvenlik</a>
-                <a href="#faq" data-i18n="nav.faq">SSS</a>
-                <a href="#legal" data-i18n="nav.legal">Yasal</a>
+                    <span data-i18n="nav.demo">Demo</span>
+                </a>
+                <a href="#install" class="nav-link" data-section="install">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    <span data-i18n="nav.install">Kurulum</span>
+                </a>
+                <a href="#faq" class="nav-link" data-section="faq">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M9.5 9.5a2.5 2.5 0 0 1 4.5 1.5c0 1.5-2 2-2 3.5"/>
+                        <line x1="12" y1="17.5" x2="12.01" y2="17.5"/>
+                    </svg>
+                    <span data-i18n="nav.faq">SSS</span>
+                </a>
+                <a href="#legal" class="nav-link" data-section="legal">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3l8 4v6c0 4.5-3.2 7.6-8 8.8C7.2 20.6 4 17.5 4 13V7l8-4z"/>
+                    </svg>
+                    <span data-i18n="nav.legal">Yasal</span>
+                </a>
             </nav>
 
-            <div class="nav-actions">
-                <button type="button" id="lang-toggle" class="lang-toggle" aria-label="Switch language">EN</button>
-                <a href="https://github.com/ismntr/easy-tweet-deleter" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm" data-i18n="nav.github">GitHub</a>
-                <a href="https://github.com/ismntr/easy-tweet-deleter/archive/refs/heads/main.zip" class="btn btn-primary btn-sm" data-i18n="nav.download">İndir</a>
+            <!-- Center Brand Icon (own icon, no copyrighted bird/X logo) -->
+            <a href="#demo" class="topbar-brand" aria-label="Easy Tweet Deleter">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                    <path d="M10 11v6"/>
+                    <path d="M14 11v6"/>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                </svg>
+            </a>
+
+            <div class="topbar-right">
+                <div class="topbar-search">
+                    <code id="topbar-url-text">chrome://extensions</code>
+                    <button type="button" id="topbar-copy-btn" class="topbar-copy-btn" title="Copy">
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="9" y="9" width="13" height="13" rx="2"/>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                        </svg>
+                    </button>
+                </div>
+                <button type="button" id="lang-toggle" class="lang-btn" aria-label="Switch language">EN</button>
+                <a href="https://github.com/ismntr/easy-tweet-deleter/archive/refs/heads/main.zip" class="btn-sky btn-top-dl" data-i18n="nav.download">İndir</a>
             </div>
         </div>
     </header>
 
-    <main id="top">
-        <!-- Hero + Interactive Demo -->
-        <section class="hero" id="demo">
-            <div class="container hero-grid">
-                <div class="hero-copy">
-                    <div class="pill-badge" data-i18n="hero.badge">
-                        Resmi olmayan • Açık kaynak • Kişisel kullanım
-                    </div>
-                    <h1 data-i18n="hero.title">
-                        X gönderilerinizi güvenle koruyun ve toplu silin.
-                    </h1>
-                    <p class="hero-subtitle" data-i18n="hero.subtitle">
-                        Saklamak istediklerini kilitle, gerisini tek tıkla veya toplu sil. %100 yerel, kodlama gerektirmez.
-                    </p>
+    <!-- Classic 2014–2015 3-Column Layout -->
+    <div class="page-outer">
+        <div class="page-container">
 
-                    <div class="hero-cta">
-                        <a href="https://github.com/ismntr/easy-tweet-deleter/archive/refs/heads/main.zip" class="btn btn-primary btn-lg">
-                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                                <polyline points="7 10 12 15 17 10"/>
-                                <line x1="12" y1="15" x2="12" y2="3"/>
-                            </svg>
-                            <span data-i18n="hero.downloadBtn">Ücretsiz İndir (ZIP)</span>
-                        </a>
-                        <a href="#install" class="btn btn-secondary btn-lg" data-i18n="hero.guideBtn">Kurulum Rehberi</a>
-                    </div>
+            <!-- LEFT COLUMN: Profile Dashboard Card + Trends Card -->
+            <aside class="col-left">
+                <div class="module profile-card">
+                    <div class="profile-banner"></div>
+                    <div class="profile-body">
+                        <div class="profile-top">
+                            <div class="profile-avatar" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="3 6 5 6 21 6"/>
+                                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                                    <path d="M10 11v6"/>
+                                    <path d="M14 11v6"/>
+                                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                                </svg>
+                            </div>
+                            <div class="profile-names">
+                                <h1 class="profile-title">Easy Tweet Deleter</h1>
+                                <span class="profile-handle">v1.0.0 · MIT · Manifest V3</span>
+                            </div>
+                        </div>
 
-                    <div class="trust-row">
-                        <span class="trust-chip" data-i18n="hero.trust1">100% Yerel</span>
-                        <span class="trust-chip" data-i18n="hero.trust2">Manifest V3</span>
-                        <span class="trust-chip" data-i18n="hero.trust3">10 Dil (i18n)</span>
-                        <span class="trust-chip" data-i18n="hero.trust4">MIT Lisansı</span>
+                        <p class="profile-bio" data-i18n="hero.subtitle">
+                            Saklamak istediklerini kilitle, gerisini tek tıkla veya toplu sil. %100 yerel, kodlama gerektirmez.
+                        </p>
+
+                        <div class="profile-stats">
+                            <div class="stat-cell">
+                                <span class="stat-label" data-i18n="stat.langs">DİL</span>
+                                <span class="stat-value">10</span>
+                            </div>
+                            <div class="stat-cell">
+                                <span class="stat-label" data-i18n="stat.limit">LİMİT</span>
+                                <span class="stat-value">40/15d</span>
+                            </div>
+                            <div class="stat-cell">
+                                <span class="stat-label" data-i18n="stat.local">YEREL</span>
+                                <span class="stat-value">100%</span>
+                            </div>
+                        </div>
+
+                        <div class="profile-actions">
+                            <a href="https://github.com/ismntr/easy-tweet-deleter/archive/refs/heads/main.zip" class="btn-sky btn-block" data-i18n="hero.downloadBtn">Ücretsiz İndir (ZIP)</a>
+                            <a href="https://github.com/ismntr/easy-tweet-deleter" target="_blank" rel="noopener noreferrer" class="btn-outline btn-block" data-i18n="nav.github">GitHub</a>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Interactive Sandbox Demo -->
-                <div class="demo-shell" aria-label="Interactive Extension Demo">
-                    <div class="demo-topbar">
-                        <div class="traffic-lights" aria-hidden="true">
-                            <span></span><span></span><span></span>
-                        </div>
-                        <span class="demo-label" data-i18n="demo.header">Canlı Etkileşimli Demo — Örnek Gönderiler</span>
-                        <button type="button" id="demo-reset-btn" class="demo-reset" data-i18n="demo.reset">Sıfırla</button>
+                <!-- Classic Trends Card -->
+                <div class="module trends-card">
+                    <div class="module-head">
+                        <h2 data-i18n="trends.title">Özellikler</h2>
                     </div>
+                    <ul class="trends-list">
+                        <li>
+                            <a href="#demo" data-i18n="trend1.tag">#GönderiKilidi</a>
+                            <span data-i18n="trend1.sub">Korunan gönderi asla silinmez</span>
+                        </li>
+                        <li>
+                            <a href="#demo" data-i18n="trend2.tag">#HızLimitiKoruması</a>
+                            <span data-i18n="trend2.sub">4.5–7.5 sn · 40/15 dk mola · 3 hata</span>
+                        </li>
+                        <li>
+                            <a href="#install" data-i18n="trend3.tag">#10DilDesteği</a>
+                            <span data-i18n="trend3.sub">Düz metin .properties (i18n)</span>
+                        </li>
+                        <li>
+                            <a href="#legal" data-i18n="trend4.tag">#SıfırTakip</a>
+                            <span data-i18n="trend4.sub">Yalnızca chrome.storage.local</span>
+                        </li>
+                    </ul>
+                </div>
+            </aside>
 
-                    <div id="demo-feed" class="demo-feed"></div>
+            <!-- CENTER COLUMN: Main Tweet Stream -->
+            <main class="col-center">
 
-                    <!-- Demo Floating Panel mirroring the real extension -->
-                    <div class="demo-panel-wrap">
+                <!-- Stream 1: Interactive Demo (Compose Box + Tweet Rows) -->
+                <section id="demo" class="module stream-module">
+                    <div class="compose-box">
+                        <div class="compose-top">
+                            <span class="compose-title" data-i18n="demo.header">Canlı Demo — Örnek Gönderiler</span>
+                            <button type="button" id="demo-reset-btn" class="link-btn" data-i18n="demo.reset">Sıfırla</button>
+                        </div>
+
                         <div id="demo-disclaimer" class="demo-disclaimer">
                             <p data-i18n="demo.disclaimerText">Resmi olmayan araç, X ile bağlantılı değildir. Yalnızca kendi hesabınızda kişisel kullanım içindir. Silmeler geri alınamaz.</p>
-                            <button type="button" id="demo-accept-btn" class="demo-accept-btn" data-i18n="demo.accept">Anladım</button>
+                            <button type="button" id="demo-accept-btn" class="btn-amber" data-i18n="demo.accept">Anladım</button>
                         </div>
 
-                        <div id="demo-panel" class="demo-panel">
-                            <div class="demo-panel-row">
-                                <button type="button" id="demo-bulk-btn" class="demo-bulk-btn hidden"></button>
-                                <span id="demo-status" class="demo-status">Hazır</span>
-                                <span id="demo-lang-pill" class="demo-lang-pill">TR</span>
+                        <div class="demo-toolbar">
+                            <button type="button" id="demo-bulk-btn" class="btn-danger hidden"></button>
+                            <span id="demo-status" class="demo-status">Hazır</span>
+                            <span id="demo-lang-pill" class="lang-pill">TR</span>
+                        </div>
+
+                        <div id="demo-progress-wrap" class="demo-progress-wrap hidden">
+                            <div class="demo-step-bar">
+                                <div id="demo-step-fill" class="demo-step-fill"></div>
                             </div>
-                            <div id="demo-progress-wrap" class="demo-progress-wrap hidden">
-                                <div class="demo-step-bar">
-                                    <div id="demo-step-fill" class="demo-step-fill"></div>
+                            <div class="demo-overall-row">
+                                <div class="demo-overall-bar">
+                                    <div id="demo-overall-fill" class="demo-overall-fill"></div>
                                 </div>
-                                <div class="demo-overall-row">
-                                    <div class="demo-overall-bar">
-                                        <div id="demo-overall-fill" class="demo-overall-fill"></div>
-                                    </div>
-                                    <span id="demo-progress-meta" class="demo-progress-meta">0/0</span>
+                                <span id="demo-progress-meta" class="demo-progress-meta">0/0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="demo-feed" class="stream"></div>
+                </section>
+
+                <!-- Stream 2: 4-Step Visual Installation -->
+                <section id="install" class="module stream-module">
+                    <div class="stream-header install-header">
+                        <div class="install-title-row">
+                            <h2 data-i18n="install.title">4 adımda kur</h2>
+                            <span class="install-sub" data-i18n="install.subtitle">Chrome, Edge, Brave, Opera, Arc, Vivaldi</span>
+                        </div>
+
+                        <div class="url-tabs" role="tablist" aria-label="Browser selector">
+                            <button type="button" class="url-tab active" data-url="chrome://extensions">Chrome</button>
+                            <button type="button" class="url-tab" data-url="edge://extensions">Edge</button>
+                            <button type="button" class="url-tab" data-url="brave://extensions">Brave</button>
+                            <button type="button" class="url-tab" data-url="opera://extensions">Opera</button>
+                        </div>
+
+                        <div class="url-copy-row">
+                            <code id="selected-ext-url">chrome://extensions</code>
+                            <button type="button" id="copy-url-btn" class="btn-outline btn-xs" data-i18n="install.copyBtn">Kopyala</button>
+                        </div>
+                        <p class="url-hint" data-i18n="install.urlHint">Güvenlik nedeniyle doğrudan tıklanmaz — kopyalayıp yeni sekmeye yapıştırın.</p>
+                    </div>
+
+                    <div class="step-row">
+                        <div class="step-num">1</div>
+                        <div class="step-body">
+                            <div class="step-head">
+                                <strong data-i18n="step1.title">İndir & Çıkar</strong>
+                                <span data-i18n="step1.desc">ZIP'i indir, klasöre çıkar. Tarayıcıya klasörü seç.</span>
+                            </div>
+                            <div class="mockup" aria-hidden="true">
+                                <span class="mock-chip bad">✕ easy-tweet-deleter-main.zip</span>
+                                <span class="mock-chip good">✓ easy-tweet-deleter-main/</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step-row">
+                        <div class="step-num">2</div>
+                        <div class="step-body">
+                            <div class="step-head">
+                                <strong data-i18n="step2.title">Eklentileri Aç</strong>
+                                <span data-i18n="step2.desc">Adresi kopyala, yeni sekmeye yapıştır, Enter.</span>
+                            </div>
+                            <div class="mockup" aria-hidden="true">
+                                <div class="mock-addr highlight-ring">
+                                    <span>🔒</span>
+                                    <span id="mock-addr-text">chrome://extensions</span>
+                                    <span class="mock-enter">↵</span>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            </div>
-        </section>
 
-        <!-- Step-by-Step Visual Install Guide -->
-        <section class="section" id="install">
-            <div class="container">
-                <div class="section-head">
-                    <span class="section-eyebrow" data-i18n="install.eyebrow">KURULUM</span>
-                    <h2 data-i18n="install.title">4 adımda kur</h2>
-                    <p data-i18n="install.subtitle">Chrome, Edge, Brave, Opera, Arc ve Vivaldi.</p>
-                </div>
-
-                <!-- Browser URL Quick-Copy Bar -->
-                <div class="url-helper">
-                    <div class="url-tabs" role="tablist" aria-label="Browser selector">
-                        <button type="button" class="url-tab active" data-url="chrome://extensions">Chrome / Arc / Vivaldi</button>
-                        <button type="button" class="url-tab" data-url="edge://extensions">Edge</button>
-                        <button type="button" class="url-tab" data-url="brave://extensions">Brave</button>
-                        <button type="button" class="url-tab" data-url="opera://extensions">Opera</button>
-                    </div>
-                    <div class="url-copy-row">
-                        <code id="selected-ext-url">chrome://extensions</code>
-                        <button type="button" id="copy-url-btn" class="btn btn-secondary btn-sm" data-i18n="install.copyBtn">Kopyala</button>
-                    </div>
-                    <p class="url-hint" data-i18n="install.urlHint">Tarayıcılar güvenlik nedeniyle bu linklere doğrudan tıklamayı engeller. Kopyalayıp yeni sekme adres çubuğuna yapıştırın.</p>
-                </div>
-
-                <div class="steps-grid">
-                    <!-- Step 1 -->
-                    <article class="step-card">
-                        <div class="step-number">1</div>
-                        <h3 data-i18n="step1.title">İndir & Çıkar</h3>
-                        <p data-i18n="step1.desc">ZIP'i indir, klasöre çıkar. Tarayıcıya klasörü seç.</p>
-                        <div class="mockup" aria-hidden="true">
-                            <div class="mock-file bad">
-                                <span class="mock-badge bad">✕</span>
-                                <span class="mock-name">easy-tweet-deleter-main.zip</span>
+                    <div class="step-row">
+                        <div class="step-num">3</div>
+                        <div class="step-body">
+                            <div class="step-head">
+                                <strong data-i18n="step3.title">Geliştirici Modu → Yükle</strong>
+                                <span data-i18n="step3.desc">Geliştirici modunu aç → Paketlenmemiş öğe yükle → klasörü seç.</span>
                             </div>
-                            <div class="mock-file good">
-                                <span class="mock-badge good">✓</span>
-                                <span class="mock-name">easy-tweet-deleter-main/</span>
-                            </div>
-                        </div>
-                    </article>
-
-                    <!-- Step 2 -->
-                    <article class="step-card">
-                        <div class="step-number">2</div>
-                        <h3 data-i18n="step2.title">Eklentileri Aç</h3>
-                        <p data-i18n="step2.desc">Adresi kopyala, yeni sekmeye yapıştır, Enter.</p>
-                        <div class="mockup" aria-hidden="true">
-                            <div class="mock-address-bar highlight-ring">
-                                <span class="mock-lock">🔒</span>
-                                <span id="mock-addr-text">chrome://extensions</span>
-                                <span class="mock-enter">↵</span>
-                            </div>
-                        </div>
-                    </article>
-
-                    <!-- Step 3 -->
-                    <article class="step-card">
-                        <div class="step-number">3</div>
-                        <h3 data-i18n="step3.title">Geliştirici Modu → Yükle</h3>
-                        <p data-i18n="step3.desc">Geliştirici modunu aç → Paketlenmemiş öğe yükle → klasörü seç.</p>
-                        <div class="mockup" aria-hidden="true">
-                            <div class="mock-ext-header">
-                                <span data-i18n="mock.extensions">Eklentiler</span>
-                                <div class="mock-toggle-wrap highlight-ring">
+                            <div class="mockup mockup-split" aria-hidden="true">
+                                <span class="mock-toggle-pill highlight-ring">
                                     <span data-i18n="mock.devMode">Geliştirici modu</span>
-                                    <span class="mock-switch on"><span></span></span>
-                                </div>
-                            </div>
-                            <div class="mock-toolbar-row">
-                                <span class="mock-btn highlight-ring" data-i18n="mock.loadUnpacked">Paketlenmemiş öğe yükle</span>
-                                <span class="mock-btn muted" data-i18n="mock.update">Güncelle</span>
+                                    <span class="mock-switch"><span></span></span>
+                                </span>
+                                <span class="mock-chip sky highlight-ring" data-i18n="mock.loadUnpacked">Paketlenmemiş öğe yükle</span>
                             </div>
                         </div>
-                    </article>
-
-                    <!-- Step 4 -->
-                    <article class="step-card">
-                        <div class="step-number">4</div>
-                        <h3 data-i18n="step4.title">X'i Yenile & Başla</h3>
-                        <p data-i18n="step4.desc">x.com'u yenile (F5 / Cmd+R), paneldeki uyarıyı onayla.</p>
-                        <div class="mockup" aria-hidden="true">
-                            <div class="mock-confirm-box">
-                                <span class="mock-confirm-text">x.com ↻</span>
-                                <span class="mock-accept-chip highlight-ring" data-i18n="demo.accept">Anladım</span>
-                            </div>
-                        </div>
-                    </article>
-                </div>
-            </div>
-        </section>
-
-        <!-- Features & Safety Rules -->
-        <section class="section section-alt" id="safety">
-            <div class="container">
-                <div class="section-head">
-                    <span class="section-eyebrow" data-i18n="features.eyebrow">NASIL ÇALIŞIR?</span>
-                    <h2 data-i18n="features.title">Hesabınızı ve önemli gönderilerinizi koruyun</h2>
-                </div>
-
-                <div class="features-grid">
-                    <article class="feature-card">
-                        <div class="feature-icon amber">🔒</div>
-                        <h3 data-i18n="feat1.title">Gönderi Bazlı Koruma</h3>
-                        <p data-i18n="feat1.desc">Asla silmek istemediğiniz gönderiyi kilitleyin. O gönderide silme ve seçim butonları otomatik pasif olur; yerel hafızada saklanır.</p>
-                    </article>
-
-                    <article class="feature-card">
-                        <div class="feature-icon crimson">☑️</div>
-                        <h3 data-i18n="feat2.title">Çoklu Seç & Toplu Sil</h3>
-                        <p data-i18n="feat2.desc">Profilinizde gezerken silmek istediklerinizi işaretleyin. Başlattığınızda durum çubuğu önce dolar, sonra silme gerçekleşir.</p>
-                    </article>
-
-                    <article class="feature-card">
-                        <div class="feature-icon emerald">⏱️</div>
-                        <h3 data-i18n="feat3.title">Hız Limiti Koruması</h3>
-                        <p data-i18n="feat3.desc">Her silme arasında rastgele 4.5–7.5 sn bekler. Her 40 silmede 15 dk mola verir; art arda 3 hatada otomatik durur.</p>
-                    </article>
-
-                    <article class="feature-card">
-                        <div class="feature-icon blue">🌐</div>
-                        <h3 data-i18n="feat4.title">10 Dil & Kolay i18n</h3>
-                        <p data-i18n="feat4.desc">SAPUI5/Fiori tarzı düz metin .properties dosyalarıyla kod yazmadan yeni dil ekleyebilirsiniz. Arapça dahil RTL destekli.</p>
-                    </article>
-                </div>
-
-                <!-- Rate limit & i18n split -->
-                <div class="split-grid">
-                    <div class="info-card">
-                        <h3 data-i18n="rate.title">X Hız Limiti Güvenlik Kuralları</h3>
-                        <table class="data-table">
-                            <tbody>
-                                <tr>
-                                    <td data-i18n="rate.r1">İlk silme öncesi başlangıç</td>
-                                    <td><code>2.5 sn</code></td>
-                                </tr>
-                                <tr>
-                                    <td data-i18n="rate.r2">Silmeler arası rastgele bekleme</td>
-                                    <td><code>4.5 – 7.5 sn</code></td>
-                                </tr>
-                                <tr>
-                                    <td data-i18n="rate.r3">Otomatik soğuma molası</td>
-                                    <td><code>40 / 15 dk</code></td>
-                                </tr>
-                                <tr>
-                                    <td data-i18n="rate.r4">Ardışık hatada duraklatma</td>
-                                    <td><code>3 hata</code></td>
-                                </tr>
-                            </tbody>
-                        </table>
                     </div>
 
-                    <div class="info-card">
-                        <h3 data-i18n="i18n.title">Düz Metin Çeviri (i18n/*.properties)</h3>
-                        <pre class="code-box"><code># i18n/i18n_tr.properties
-status.ready=Hazır
+                    <div class="step-row">
+                        <div class="step-num">4</div>
+                        <div class="step-body">
+                            <div class="step-head">
+                                <strong data-i18n="step4.title">X'i Yenile & Başla</strong>
+                                <span data-i18n="step4.desc">x.com'u yenile (F5 / Cmd+R), paneldeki uyarıyı onayla.</span>
+                            </div>
+                            <div class="mockup mockup-split" aria-hidden="true">
+                                <span class="mock-chip neutral">x.com ↻</span>
+                                <span class="mock-chip amber highlight-ring" data-i18n="demo.accept">Anladım</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Stream 3: FAQ -->
+                <section id="faq" class="module stream-module">
+                    <div class="stream-header">
+                        <h2 data-i18n="faq.title">Sık Sorulan Sorular</h2>
+                    </div>
+
+                    <details class="faq-row" open>
+                        <summary data-i18n="faq1.q">Verilerimi veya şifremi toplar mı?</summary>
+                        <p data-i18n="faq1.a">Hayır. Hiçbir sunucuya veri gitmez; tüm ayarlar yalnızca chrome.storage.local alanında saklanır.</p>
+                    </details>
+                    <details class="faq-row">
+                        <summary data-i18n="faq2.q">Silinen gönderiler geri alınabilir mi?</summary>
+                        <p data-i18n="faq2.a">Hayır. X silmeleri kalıcıdır. Toplu silmeden önce önemli gönderileri kilitleyin.</p>
+                    </details>
+                    <details class="faq-row">
+                        <summary data-i18n="faq3.q">chrome://extensions neden tıklanmıyor?</summary>
+                        <p data-i18n="faq3.a">Tarayıcılar güvenlik nedeniyle iç ayar linklerini engeller. Kopyala ile yapıştırın.</p>
+                    </details>
+                    <details class="faq-row">
+                        <summary data-i18n="faq4.q">Nasıl güncellerim?</summary>
+                        <p data-i18n="faq4.a">Yeni ZIP'i aynı klasöre çıkarın, eklenti kartında Yenile (↻) basın.</p>
+                    </details>
+                    <details class="faq-row">
+                        <summary data-i18n="faq5.q">Yeni dil nasıl eklenir?</summary>
+                        <p data-i18n="faq5.a">i18n/i18n.properties dosyasını kopyalayıp çevirin ve languages.json'a ekleyin.</p>
+                    </details>
+                </section>
+            </main>
+
+            <!-- RIGHT COLUMN: How to Use + i18n Preview + Legal Footer -->
+            <aside class="col-right">
+                <div class="module who-card">
+                    <div class="module-head">
+                        <h2 data-i18n="howto.title">Nasıl Kullanılır</h2>
+                    </div>
+                    <ul class="howto-list">
+                        <li>
+                            <span class="howto-ico amber">🔒</span>
+                            <div>
+                                <strong data-i18n="how1.t">Koru</strong>
+                                <span data-i18n="how1.d">Kilitli gönderide silme pasif olur.</span>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="howto-ico crimson">🗑️</span>
+                            <div>
+                                <strong data-i18n="how2.t">Hızlı Sil</strong>
+                                <span data-i18n="how2.d">Tek tıkla gönderiyi siler.</span>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="howto-ico sky">☑️</span>
+                            <div>
+                                <strong data-i18n="how3.t">Toplu Sil</strong>
+                                <span data-i18n="how3.d">Seç → çubuk doldukça güvenle siler.</span>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="howto-ico emerald">🌐</span>
+                            <div>
+                                <strong data-i18n="how4.t">Dil / Gizle</strong>
+                                <span data-i18n="how4.d">10 dil seç veya × ile paneli gizle.</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="module i18n-card">
+                    <div class="module-head">
+                        <h2 data-i18n="i18n.title">i18n/*.properties</h2>
+                    </div>
+                    <pre class="code-box"><code>status.ready=Hazır
 status.protected=Korumalı
 status.selected={0} seçili
-status.cooldown=Mola {0} ({1}/{2})</code></pre>
-                        <div class="lang-chips">
-                            <span>EN</span><span>TR</span><span>ES</span><span>FR</span><span>DE</span>
-                            <span>PT</span><span>RU</span><span>AR (RTL)</span><span>JA</span><span>ZH</span>
-                        </div>
+status.cooldown=Mola {0}</code></pre>
+                    <div class="lang-chips">
+                        <span>EN</span><span>TR</span><span>ES</span><span>FR</span><span>DE</span>
+                        <span>PT</span><span>RU</span><span>AR</span><span>JA</span><span>ZH</span>
                     </div>
                 </div>
-            </div>
-        </section>
 
-        <!-- FAQ -->
-        <section class="section" id="faq">
-            <div class="container faq-wrap">
-                <div class="section-head">
-                    <span class="section-eyebrow" data-i18n="faq.eyebrow">SIK SORULAN SORULAR</span>
-                    <h2 data-i18n="faq.title">Merak edilenler</h2>
-                </div>
-
-                <details class="faq-item" open>
-                    <summary data-i18n="faq1.q">Bu eklenti verilerimi veya şifremi toplar mı?</summary>
-                    <p data-i18n="faq1.a">Hayır. Hiçbir harici sunucuya istek atılmaz, şifre veya çerez istenmez. Korunan/seçilen gönderi ID'leri, dil tercihi ve onay durumu yalnızca tarayıcınızdaki chrome.storage.local alanında saklanır.</p>
-                </details>
-
-                <details class="faq-item">
-                    <summary data-i18n="faq2.q">Silinen gönderiler geri alınabilir mi?</summary>
-                    <p data-i18n="faq2.a">Hayır. X silinen gönderileri kalıcı olarak kaldırır. Toplu silmeden önce X Veri Arşivinizi indirmenizi ve saklamak istediğiniz gönderileri kilit ikonuyla korumanızı öneririz.</p>
-                </details>
-
-                <details class="faq-item">
-                    <summary data-i18n="faq3.q">chrome://extensions linki neden tıklanmıyor?</summary>
-                    <p data-i18n="faq3.a">Chrome, Edge ve Brave gibi tarayıcılar güvenlik gerekçesiyle web sayfalarından kendi iç ayar sayfalarına tıklanarak gidilmesine izin vermez. Yukarıdaki "Kopyala" butonunu kullanıp adres çubuğuna yapıştırabilirsiniz.</p>
-                </details>
-
-                <details class="faq-item">
-                    <summary data-i18n="faq4.q">Eklentiyi nasıl güncellerim?</summary>
-                    <p data-i18n="faq4.a">Yeni ZIP dosyasını indirip aynı klasörün üzerine çıkarın, ardından chrome://extensions sayfasında Easy Tweet Deleter kartındaki Yenile (↻) simgesine basın ve X sekmesini yenileyin.</p>
-                </details>
-
-                <details class="faq-item">
-                    <summary data-i18n="faq5.q">Yeni bir dil nasıl eklenir?</summary>
-                    <p data-i18n="faq5.a">i18n/i18n.properties dosyasını kopyalayıp çevirmenizi ve i18n/languages.json dosyasına tek bir satır eklemeniz yeterlidir. JavaScript kodu düzenlemeniz gerekmez.</p>
-                </details>
-            </div>
-        </section>
-
-        <!-- Legal Disclaimer -->
-        <section class="section legal-section" id="legal">
-            <div class="container">
-                <div class="legal-box">
-                    <div class="legal-badge" data-i18n="legal.badge">⚠️ Yasal Uyarı ve Sorumluluk Reddi</div>
+                <div id="legal" class="module legal-card">
+                    <div class="legal-head" data-i18n="legal.badge">⚠️ Yasal Uyarı</div>
                     <p data-i18n="legal.body">
-                        Easy Tweet Deleter resmi olmayan, bağımsız ve açık kaynaklı bir araçtır. X Corp., X veya Twitter ile hiçbir bağlantısı, onayı veya sponsorluğu yoktur; tüm ticari markalar ilgili hak sahiplerine aittir. Yalnızca bireysel kullanıcıların kendi hesaplarındaki kendi gönderilerini kişisel amaçla yönetmesi içindir. X Hizmet Şartları'na uyum, hız limitleri, hesap kısıtlamaları ve kalıcı veri kaybı riski tamamen kullanıcıya aittir. Yazılım MIT Lisansı kapsamında "OLDUĞU GİBİ" (AS IS) sunulur.
+                        Resmi olmayan araçtır; X Corp. ile bağlantılı değildir. Yalnızca kendi hesabınızda kişisel kullanım içindir. Silmeler geri alınamaz; risk kullanıcıya aittir. MIT Lisansı ile "OLDUĞU GİBİ" sunulur.
                     </p>
-                    <div class="legal-links">
-                        <a href="https://github.com/ismntr/easy-tweet-deleter/blob/main/DISCLAIMER.md" target="_blank" rel="noopener noreferrer">DISCLAIMER.md</a>
-                        <a href="https://github.com/ismntr/easy-tweet-deleter/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">PRIVACY.md</a>
-                        <a href="https://github.com/ismntr/easy-tweet-deleter/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">CONTRIBUTING.md</a>
-                        <a href="https://github.com/ismntr/easy-tweet-deleter/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
-                    </div>
                 </div>
-            </div>
-        </section>
-    </main>
 
-    <footer class="footer">
-        <div class="container footer-inner">
-            <span>Easy Tweet Deleter • MIT License</span>
-            <span data-i18n="footer.note">Yalnızca kişisel ve yerel kullanım • Dış sunucu veya takip yok</span>
+                <footer class="sidebar-footer">
+                    <a href="https://github.com/ismntr/easy-tweet-deleter/blob/main/DISCLAIMER.md" target="_blank" rel="noopener noreferrer">DISCLAIMER</a> ·
+                    <a href="https://github.com/ismntr/easy-tweet-deleter/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">PRIVACY</a> ·
+                    <a href="https://github.com/ismntr/easy-tweet-deleter/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">CONTRIBUTING</a> ·
+                    <a href="https://github.com/ismntr/easy-tweet-deleter/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a>
+                    <div class="copyright">Easy Tweet Deleter • 2026</div>
+                </footer>
+            </aside>
+
         </div>
-    </footer>
+    </div>
 
     <script src="app.js"></script>
 </body>

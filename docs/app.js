@@ -10,23 +10,27 @@
 
     const DICT = {
         tr: {
-            'nav.install': 'Kurulum',
             'nav.demo': 'Demo',
-            'nav.safety': 'Güvenlik',
+            'nav.install': 'Kurulum',
             'nav.faq': 'SSS',
             'nav.legal': 'Yasal',
             'nav.github': 'GitHub',
             'nav.download': 'İndir',
-            'hero.badge': 'Resmi olmayan • Açık kaynak • Kişisel kullanım',
-            'hero.title': 'X gönderilerinizi güvenle koruyun ve toplu silin.',
             'hero.subtitle': 'Saklamak istediklerini kilitle, gerisini tek tıkla veya toplu sil. %100 yerel, kodlama gerektirmez.',
             'hero.downloadBtn': 'Ücretsiz İndir (ZIP)',
-            'hero.guideBtn': 'Kurulum Rehberi',
-            'hero.trust1': '100% Yerel',
-            'hero.trust2': 'Manifest V3',
-            'hero.trust3': '10 Dil (i18n)',
-            'hero.trust4': 'MIT Lisansı',
-            'demo.header': 'Canlı Etkileşimli Demo — Örnek Gönderiler',
+            'stat.langs': 'DİL',
+            'stat.limit': 'LİMİT',
+            'stat.local': 'YEREL',
+            'trends.title': 'Özellikler',
+            'trend1.tag': '#GönderiKilidi',
+            'trend1.sub': 'Korunan gönderi asla silinmez',
+            'trend2.tag': '#HızLimitiKoruması',
+            'trend2.sub': '4.5–7.5 sn · 40/15 dk mola · 3 hata',
+            'trend3.tag': '#10DilDesteği',
+            'trend3.sub': 'Düz metin .properties (i18n)',
+            'trend4.tag': '#SıfırTakip',
+            'trend4.sub': 'Yalnızca chrome.storage.local',
+            'demo.header': 'Canlı Demo — Örnek Gönderiler',
             'demo.reset': 'Sıfırla',
             'demo.disclaimerText': 'Resmi olmayan araç, X ile bağlantılı değildir. Yalnızca kendi hesabınızda kişisel kullanım içindir. Silmeler geri alınamaz.',
             'demo.accept': 'Anladım',
@@ -36,13 +40,12 @@
             'demo.done': 'Tamamlandı: {0} silindi',
             'demo.stopped': 'Durduruldu',
             'demo.stop': 'Durdur',
-            'demo.empty': 'Tüm silinebilir örnek gönderiler silindi. "Sıfırla" ile tekrar deneyebilirsiniz.',
-            'demo.post1': 'Bu önemli gönderi kilitli olduğu için silme ve seçim butonları otomatik olarak kapalıdır.',
-            'demo.post2': 'Eski bir deneme gönderisi — seçim kutusunu işaretleyip toplu silebilirsiniz.',
-            'demo.post3': 'Başka bir örnek gönderi — çöp kutusuyla tek tıkla veya toplu silmeyi deneyin.',
-            'install.eyebrow': 'KURULUM',
+            'demo.empty': 'Örnek gönderiler silindi. "Sıfırla" ile tekrar deneyin.',
+            'demo.post1': 'Bu gönderi kilitli — silme ve seçim butonları otomatik olarak kapalı.',
+            'demo.post2': 'Eski bir deneme gönderisi — işaretleyip toplu silebilirsiniz.',
+            'demo.post3': 'Başka bir örnek — çöp kutusuyla tek tıkla silmeyi deneyin.',
             'install.title': '4 adımda kur',
-            'install.subtitle': 'Chrome, Edge, Brave, Opera, Arc ve Vivaldi.',
+            'install.subtitle': 'Chrome, Edge, Brave, Opera, Arc, Vivaldi',
             'install.copyBtn': 'Kopyala',
             'install.copied': 'Kopyalandı ✓',
             'install.urlHint': 'Güvenlik nedeniyle doğrudan tıklanmaz — kopyalayıp yeni sekmeye yapıştırın.',
@@ -54,60 +57,54 @@
             'step3.desc': 'Geliştirici modunu aç → Paketlenmemiş öğe yükle → klasörü seç.',
             'step4.title': 'X\'i Yenile & Başla',
             'step4.desc': 'x.com\'u yenile (F5 / Cmd+R), paneldeki uyarıyı onayla.',
-            'mock.extensions': 'Eklentiler',
             'mock.devMode': 'Geliştirici modu',
             'mock.loadUnpacked': 'Paketlenmemiş öğe yükle',
-            'mock.update': 'Güncelle',
-            'features.eyebrow': 'NASIL ÇALIŞIR?',
-            'features.title': 'Hesabınızı ve önemli gönderilerinizi koruyun',
-            'feat1.title': 'Gönderi Bazlı Koruma',
-            'feat1.desc': 'Asla silmek istemediğiniz gönderiyi kilitleyin. O gönderide silme ve seçim butonları otomatik pasif olur; yerel hafızada saklanır.',
-            'feat2.title': 'Çoklu Seç & Toplu Sil',
-            'feat2.desc': 'Profilinizde gezerken silmek istediklerinizi işaretleyin. Başlattığınızda durum çubuğu önce dolar, sonra silme gerçekleşir.',
-            'feat3.title': 'Hız Limiti Koruması',
-            'feat3.desc': 'Her silme arasında rastgele 4.5–7.5 sn bekler. Her 40 silmede 15 dk mola verir; art arda 3 hatada otomatik durur.',
-            'feat4.title': '10 Dil & Kolay i18n',
-            'feat4.desc': 'SAPUI5/Fiori tarzı düz metin .properties dosyalarıyla kod yazmadan yeni dil ekleyebilirsiniz. Arapça dahil RTL destekli.',
-            'rate.title': 'X Hız Limiti Güvenlik Kuralları',
-            'rate.r1': 'İlk silme öncesi başlangıç',
-            'rate.r2': 'Silmeler arası rastgele bekleme',
-            'rate.r3': 'Otomatik soğuma molası',
-            'rate.r4': 'Ardışık hatada duraklatma',
-            'i18n.title': 'Düz Metin Çeviri (i18n/*.properties)',
-            'faq.eyebrow': 'SIK SORULAN SORULAR',
-            'faq.title': 'Merak edilenler',
-            'faq1.q': 'Bu eklenti verilerimi veya şifremi toplar mı?',
-            'faq1.a': 'Hayır. Hiçbir harici sunucuya istek atılmaz, şifre veya çerez istenmez. Korunan/seçilen gönderi ID\'leri, dil tercihi ve onay durumu yalnızca tarayıcınızdaki chrome.storage.local alanında saklanır.',
+            'howto.title': 'Nasıl Kullanılır',
+            'how1.t': 'Koru',
+            'how1.d': 'Kilitli gönderide silme pasif olur.',
+            'how2.t': 'Hızlı Sil',
+            'how2.d': 'Tek tıkla gönderiyi siler.',
+            'how3.t': 'Toplu Sil',
+            'how3.d': 'Seç → çubuk doldukça güvenle siler.',
+            'how4.t': 'Dil / Gizle',
+            'how4.d': '10 dil seç veya × ile paneli gizle.',
+            'i18n.title': 'i18n/*.properties',
+            'faq.title': 'Sık Sorulan Sorular',
+            'faq1.q': 'Verilerimi veya şifremi toplar mı?',
+            'faq1.a': 'Hayır. Hiçbir sunucuya veri gitmez; tüm ayarlar yalnızca chrome.storage.local alanında saklanır.',
             'faq2.q': 'Silinen gönderiler geri alınabilir mi?',
-            'faq2.a': 'Hayır. X silinen gönderileri kalıcı olarak kaldırır. Toplu silmeden önce X Veri Arşivinizi indirmenizi ve saklamak istediğiniz gönderileri kilit ikonuyla korumanızı öneririz.',
-            'faq3.q': 'chrome://extensions linki neden tıklanmıyor?',
-            'faq3.a': 'Chrome, Edge ve Brave gibi tarayıcılar güvenlik gerekçesiyle web sayfalarından kendi iç ayar sayfalarına tıklanarak gidilmesine izin vermez. Yukarıdaki "Kopyala" butonunu kullanıp adres çubuğuna yapıştırabilirsiniz.',
-            'faq4.q': 'Eklentiyi nasıl güncellerim?',
-            'faq4.a': 'Yeni ZIP dosyasını indirip aynı klasörün üzerine çıkarın, ardından chrome://extensions sayfasında Easy Tweet Deleter kartındaki Yenile (↻) simgesine basın ve X sekmesini yenileyin.',
-            'faq5.q': 'Yeni bir dil nasıl eklenir?',
-            'faq5.a': 'i18n/i18n.properties dosyasını kopyalayıp çevirmenizi ve i18n/languages.json dosyasına tek bir satır eklemeniz yeterlidir. JavaScript kodu düzenlemeniz gerekmez.',
-            'legal.badge': '⚠️ Yasal Uyarı ve Sorumluluk Reddi',
-            'legal.body': 'Easy Tweet Deleter resmi olmayan, bağımsız ve açık kaynaklı bir araçtır. X Corp., X veya Twitter ile hiçbir bağlantısı, onayı veya sponsorluğu yoktur; tüm ticari markalar ilgili hak sahiplerine aittir. Yalnızca bireysel kullanıcıların kendi hesaplarındaki kendi gönderilerini kişisel amaçla yönetmesi içindir. X Hizmet Şartları\'na uyum, hız limitleri, hesap kısıtlamaları ve kalıcı veri kaybı riski tamamen kullanıcıya aittir. Yazılım MIT Lisansı kapsamında "OLDUĞU GİBİ" (AS IS) sunulur.',
-            'footer.note': 'Yalnızca kişisel ve yerel kullanım • Dış sunucu veya takip yok'
+            'faq2.a': 'Hayır. X silmeleri kalıcıdır. Toplu silmeden önce önemli gönderileri kilitleyin.',
+            'faq3.q': 'chrome://extensions neden tıklanmıyor?',
+            'faq3.a': 'Tarayıcılar güvenlik nedeniyle iç ayar linklerini engeller. Kopyala ile yapıştırın.',
+            'faq4.q': 'Nasıl güncellerim?',
+            'faq4.a': 'Yeni ZIP\'i aynı klasöre çıkarın, eklenti kartında Yenile (↻) basın.',
+            'faq5.q': 'Yeni dil nasıl eklenir?',
+            'faq5.a': 'i18n/i18n.properties dosyasını kopyalayıp çevirin ve languages.json\'a ekleyin.',
+            'legal.badge': '⚠️ Yasal Uyarı',
+            'legal.body': 'Resmi olmayan araçtır; X Corp. ile bağlantılı değildir. Yalnızca kendi hesabınızda kişisel kullanım içindir. Silmeler geri alınamaz; risk kullanıcıya aittir. MIT Lisansı ile "OLDUĞU GİBİ" sunulur.'
         },
         en: {
-            'nav.install': 'Install',
             'nav.demo': 'Demo',
-            'nav.safety': 'Safety',
+            'nav.install': 'Install',
             'nav.faq': 'FAQ',
             'nav.legal': 'Legal',
             'nav.github': 'GitHub',
             'nav.download': 'Download',
-            'hero.badge': 'Unofficial • Open Source • Personal Use',
-            'hero.title': 'Protect important posts and bulk delete safely on X.',
             'hero.subtitle': 'Lock what you want to keep, delete the rest in one click or in bulk. 100% local, no coding.',
             'hero.downloadBtn': 'Free Download (ZIP)',
-            'hero.guideBtn': 'Install Guide',
-            'hero.trust1': '100% Local',
-            'hero.trust2': 'Manifest V3',
-            'hero.trust3': '10 Languages (i18n)',
-            'hero.trust4': 'MIT License',
-            'demo.header': 'Interactive Live Demo — Sample Posts',
+            'stat.langs': 'LANGS',
+            'stat.limit': 'LIMIT',
+            'stat.local': 'LOCAL',
+            'trends.title': 'Features',
+            'trend1.tag': '#PostLock',
+            'trend1.sub': 'Protected posts can never be deleted',
+            'trend2.tag': '#RateLimitSafe',
+            'trend2.sub': '4.5–7.5s · 40/15m pause · 3 errors',
+            'trend3.tag': '#10Languages',
+            'trend3.sub': 'Plain-text .properties (i18n)',
+            'trend4.tag': '#ZeroTracking',
+            'trend4.sub': 'chrome.storage.local only',
+            'demo.header': 'Live Demo — Sample Posts',
             'demo.reset': 'Reset',
             'demo.disclaimerText': 'Unofficial tool, not affiliated with X. Personal use on your own account only. Deletions are irreversible.',
             'demo.accept': 'I understand',
@@ -117,13 +114,12 @@
             'demo.done': 'Done: {0} deleted',
             'demo.stopped': 'Stopped',
             'demo.stop': 'Stop',
-            'demo.empty': 'All deletable sample posts are gone. Click "Reset" to try again.',
-            'demo.post1': 'Because this important post is locked, its delete and select buttons stay automatically disabled.',
-            'demo.post2': 'An old test post — check the box to queue it for safe bulk deletion.',
-            'demo.post3': 'Another sample post — delete instantly with the trash icon or bulk delete.',
-            'install.eyebrow': 'INSTALL',
+            'demo.empty': 'Sample posts deleted. Click "Reset" to try again.',
+            'demo.post1': 'This post is locked — select and delete stay automatically disabled.',
+            'demo.post2': 'An old test post — check the box to bulk delete it.',
+            'demo.post3': 'Another sample — try deleting in one click with the trash icon.',
             'install.title': 'Set up in 4 steps',
-            'install.subtitle': 'Chrome, Edge, Brave, Opera, Arc, and Vivaldi.',
+            'install.subtitle': 'Chrome, Edge, Brave, Opera, Arc, Vivaldi',
             'install.copyBtn': 'Copy',
             'install.copied': 'Copied ✓',
             'install.urlHint': 'Browsers block direct clicks — copy and paste into a new tab.',
@@ -135,41 +131,31 @@
             'step3.desc': 'Turn on Developer mode → Load unpacked → pick the folder.',
             'step4.title': 'Refresh X & Start',
             'step4.desc': 'Refresh x.com (F5 / Cmd+R) and confirm the notice.',
-            'mock.extensions': 'Extensions',
             'mock.devMode': 'Developer mode',
             'mock.loadUnpacked': 'Load unpacked',
-            'mock.update': 'Update',
-            'features.eyebrow': 'HOW IT WORKS',
-            'features.title': 'Keep your account and important posts safe',
-            'feat1.title': 'Per-Post Protection',
-            'feat1.desc': 'Lock any post you never want deleted. Its select and delete buttons disable automatically and persist locally.',
-            'feat2.title': 'Multi-Select & Bulk Delete',
-            'feat2.desc': 'Check posts while scrolling your profile. The pacing bar fills smoothly before each deletion.',
-            'feat3.title': 'Rate-Limit Safety',
-            'feat3.desc': 'Waits 4.5–7.5s between deletions, pauses 15 min after every 40 deletions, and auto-stops after 3 errors.',
-            'feat4.title': '10 Languages & Easy i18n',
-            'feat4.desc': 'SAPUI5/Fiori-style plain-text .properties bundles let anyone add a language without touching JS. RTL supported.',
-            'rate.title': 'X Rate-Limit Safety Rules',
-            'rate.r1': 'Initial lead bar before first delete',
-            'rate.r2': 'Random delay between deletions',
-            'rate.r3': 'Automatic cooldown pause',
-            'rate.r4': 'Auto-pause on consecutive errors',
-            'i18n.title': 'Plain-Text Translations (i18n/*.properties)',
-            'faq.eyebrow': 'FAQ',
-            'faq.title': 'Common questions',
-            'faq1.q': 'Does this extension collect my data or password?',
-            'faq1.a': 'No. It makes zero external network requests and never asks for credentials or cookies. Protected/selected IDs, language, and notice state stay solely in chrome.storage.local.',
+            'howto.title': 'How to Use',
+            'how1.t': 'Protect',
+            'how1.d': 'Locked posts disable deletion.',
+            'how2.t': 'Quick Delete',
+            'how2.d': 'Delete a post in one click.',
+            'how3.t': 'Bulk Delete',
+            'how3.d': 'Select → deletes after bar fills.',
+            'how4.t': 'Language / Hide',
+            'how4.d': '10 languages or hide with ×.',
+            'i18n.title': 'i18n/*.properties',
+            'faq.title': 'FAQ',
+            'faq1.q': 'Does it collect my data or password?',
+            'faq1.a': 'No. Zero external requests; settings stay solely in chrome.storage.local.',
             'faq2.q': 'Can deleted posts be recovered?',
-            'faq2.a': 'No. Deleting a post on X is permanent. Export your X Data Archive and lock important posts before running bulk deletions.',
+            'faq2.a': 'No. X deletions are permanent. Lock important posts first.',
             'faq3.q': 'Why can\'t I click chrome://extensions?',
-            'faq3.a': 'Chromium browsers block web pages from opening internal settings URLs directly for security. Use the Copy button above and paste it into a new tab.',
-            'faq4.q': 'How do I update the extension?',
-            'faq4.a': 'Download the latest ZIP, extract it over your existing folder, click the Reload (↻) icon on chrome://extensions, and refresh X.',
-            'faq5.q': 'How do I add a new language?',
-            'faq5.a': 'Copy i18n/i18n.properties, translate the values, and add one line to i18n/languages.json — no JavaScript edits required.',
-            'legal.badge': '⚠️ Legal Disclaimer & Liability Notice',
-            'legal.body': 'Easy Tweet Deleter is an unofficial, independent, open-source tool. It is not affiliated with, endorsed by, or sponsored by X Corp., X, or Twitter; all trademarks belong to their respective owners. Intended strictly for individuals managing their own posts on their own personal account. Compliance with X Terms of Service, rate limits, account restrictions, and irreversible data loss risks belong solely to the user. Provided "AS IS" under the MIT License.',
-            'footer.note': 'Personal local use only • No external servers or tracking'
+            'faq3.a': 'Browsers block internal URL clicks for security. Copy and paste it.',
+            'faq4.q': 'How do I update?',
+            'faq4.a': 'Extract the new ZIP over the same folder and click Reload (↻).',
+            'faq5.q': 'How do I add a language?',
+            'faq5.a': 'Copy i18n/i18n.properties, translate it, and add it to languages.json.',
+            'legal.badge': '⚠️ Legal Notice',
+            'legal.body': 'Unofficial tool, not affiliated with X Corp. Personal use on your own account only. Deletions are irreversible; use at your own risk. Provided "AS IS" under the MIT License.'
         }
     };
 
@@ -200,9 +186,9 @@
         demoCancel = true;
         demoBusy = false;
         demoPosts = [
-            { id: '1', key: 'demo.post1', time: '2h', protected: true, selected: false },
-            { id: '2', key: 'demo.post2', time: '1d', protected: false, selected: false },
-            { id: '3', key: 'demo.post3', time: '3d', protected: false, selected: false }
+            { id: '1', key: 'demo.post1', time: '2h', initial: 'A', color: '#55acee', protected: true, selected: false },
+            { id: '2', key: 'demo.post2', time: '1d', initial: 'A', color: '#3b94d9', protected: false, selected: false },
+            { id: '3', key: 'demo.post3', time: '3d', initial: 'A', color: '#17bf63', protected: false, selected: false }
         ];
         const wrap = document.getElementById('demo-progress-wrap');
         if (wrap) wrap.classList.add('hidden');
@@ -231,17 +217,25 @@
             feed.appendChild(empty);
         } else {
             for (const post of demoPosts) {
-                const card = document.createElement('div');
+                const card = document.createElement('article');
                 card.className = 'demo-post';
                 if (post.protected) card.classList.add('is-protected');
                 if (post.selected) card.classList.add('is-selected');
+
+                const avatar = document.createElement('div');
+                avatar.className = 'demo-avatar';
+                avatar.style.background = post.color;
+                avatar.textContent = post.initial;
+
+                const bodyWrap = document.createElement('div');
+                bodyWrap.className = 'demo-post-body';
 
                 const head = document.createElement('div');
                 head.className = 'demo-post-head';
 
                 const author = document.createElement('div');
                 author.className = 'demo-author';
-                author.innerHTML = `<span class="demo-avatar">A</span><span class="demo-author-name">Alex</span><span class="demo-author-handle">@alex_dev · ${post.time}</span>`;
+                author.innerHTML = `<span class="demo-author-name">Alex</span><span class="demo-author-handle">@alex_dev · ${post.time}</span>`;
 
                 const actions = document.createElement('div');
                 actions.className = 'demo-card-actions';
@@ -281,11 +275,16 @@
                 actions.append(selBtn, lockBtn, delBtn);
                 head.append(author, actions);
 
-                const body = document.createElement('p');
-                body.className = 'demo-post-text';
-                body.textContent = t(post.key);
+                const text = document.createElement('p');
+                text.className = 'demo-post-text';
+                text.textContent = t(post.key);
 
-                card.append(head, body);
+                const meta = document.createElement('div');
+                meta.className = 'demo-post-meta';
+                meta.innerHTML = '<span>↩</span><span>⇄</span><span>★</span><span>•••</span>';
+
+                bodyWrap.append(head, text, meta);
+                card.append(avatar, bodyWrap);
                 feed.appendChild(card);
             }
         }
@@ -373,6 +372,19 @@
         }, 1800);
     }
 
+    async function copyText(text) {
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+        }
+    }
+
     function initEvents() {
         document.getElementById('lang-toggle')?.addEventListener('click', () => {
             lang = lang === 'tr' ? 'en' : 'tr';
@@ -388,10 +400,20 @@
         document.getElementById('demo-bulk-btn')?.addEventListener('click', runDemoBulk);
         document.getElementById('demo-reset-btn')?.addEventListener('click', resetDemo);
 
+        const navLinks = document.querySelectorAll('.nav-link');
+        navLinks.forEach((link) => {
+            link.addEventListener('click', () => {
+                navLinks.forEach((l) => l.classList.remove('active'));
+                link.classList.add('active');
+            });
+        });
+
         const tabs = document.querySelectorAll('.url-tab');
         const urlCode = document.getElementById('selected-ext-url');
+        const topbarUrl = document.getElementById('topbar-url-text');
         const mockAddr = document.getElementById('mock-addr-text');
         const copyBtn = document.getElementById('copy-url-btn');
+        const topbarCopyBtn = document.getElementById('topbar-copy-btn');
 
         tabs.forEach((tab) => {
             tab.addEventListener('click', () => {
@@ -399,27 +421,34 @@
                 tab.classList.add('active');
                 const url = tab.getAttribute('data-url');
                 if (urlCode) urlCode.textContent = url;
+                if (topbarUrl) topbarUrl.textContent = url;
                 if (mockAddr) mockAddr.textContent = url;
             });
         });
 
-        copyBtn?.addEventListener('click', async () => {
-            const text = urlCode?.textContent || 'chrome://extensions';
-            try {
-                await navigator.clipboard.writeText(text);
-            } catch {
-                const ta = document.createElement('textarea');
-                ta.value = text;
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand('copy');
-                ta.remove();
+        const triggerCopy = async () => {
+            await copyText(urlCode?.textContent || 'chrome://extensions');
+            if (copyBtn) {
+                copyBtn.textContent = t('install.copied');
+                setTimeout(() => {
+                    copyBtn.textContent = t('install.copyBtn');
+                }, 1600);
             }
-            copyBtn.textContent = t('install.copied');
-            setTimeout(() => {
-                copyBtn.textContent = t('install.copyBtn');
-            }, 1600);
+            if (topbarCopyBtn) {
+                topbarCopyBtn.classList.add('copied');
+                setTimeout(() => {
+                    topbarCopyBtn.classList.remove('copied');
+                }, 1400);
+            }
+        };
+
+        copyBtn?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            triggerCopy();
         });
+        document.querySelector('.url-copy-row')?.addEventListener('click', triggerCopy);
+        document.querySelector('.topbar-search')?.addEventListener('click', triggerCopy);
+        document.querySelector('.mock-addr')?.addEventListener('click', triggerCopy);
     }
 
     initEvents();

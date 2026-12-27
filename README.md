@@ -16,7 +16,11 @@ X gönderilerini koru, tek tıkla veya toplu sil. %100 yerel, açık kaynak.
 ## Kurulum (4 Adım)
 
 1. **İndir & Çıkar:** **İNDİR (ZIP)**'e bas, ZIP'i klasöre çıkar.
-2. **Eklentileri Aç:** Adres çubuğuna yapıştır: `chrome://extensions` *(Edge: `edge://extensions` · Brave: `brave://extensions` · Opera: `opera://extensions`)*
+2. **Eklentileri Aç:** Kopyalayıp adres çubuğuna yapıştır:
+   ```text
+   chrome://extensions
+   ```
+   *(Edge: `edge://extensions` · Brave: `brave://extensions` · Opera: `opera://extensions`)*
 3. **Yükle:** **Geliştirici modu** → **Paketlenmemiş öğe yükle** → çıkardığın klasörü seç.
 4. **Kullan:** [x.com](https://x.com) sayfasını yenile (`F5` / `Cmd+R`).
 
@@ -67,7 +71,11 @@ Protect important X posts, delete in one click or safely in bulk. 100% local, op
 ### Install (4 Steps)
 
 1. **Download & Unzip:** Click **DOWNLOAD (ZIP)** and extract the folder.
-2. **Open Extensions:** Paste into the address bar: `chrome://extensions` *(Edge: `edge://extensions` · Brave: `brave://extensions` · Opera: `opera://extensions`)*
+2. **Open Extensions:** Copy and paste into the address bar:
+   ```text
+   chrome://extensions
+   ```
+   *(Edge: `edge://extensions` · Brave: `brave://extensions` · Opera: `opera://extensions`)*
 3. **Load:** **Developer mode** → **Load unpacked** → pick the extracted folder.
 4. **Use:** Refresh [x.com](https://x.com) (`F5` / `Cmd+R`).
 

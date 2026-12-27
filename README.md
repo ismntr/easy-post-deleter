@@ -45,23 +45,7 @@ X gönderilerini koru, tek tıkla veya toplu sil. %100 yerel, açık kaynak.
 > - X Hizmet Şartları resmi API dışındaki tarayıcı otomasyonunu kısıtlayabilir; hız limiti, doğrulama veya hesap kısıtlaması dahil **tüm risk kullanıcıya aittir**. Silmeler geri alınamaz.
 > - [MIT Lisansı](LICENSE) ile **"OLDUĞU GİBİ"** sunulur. Hak sahibi bildirimlerinde (GitHub Issues) derhal düzenleme/isim değişikliği/kaldırma yapılır.
 
-[DISCLAIMER.md](DISCLAIMER.md) · [PRIVACY.md](PRIVACY.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
-
-## Proje Yapısı
-
-```text
-easy-post-deleter/
-├── docs/              # GitHub Pages (single-file index.html)
-├── i18n/              # 10 dilde .properties dosyaları + languages.json
-├── icons/             # 16 / 48 / 128 px ikonlar
-├── popup.html / popup.css / popup.js
-├── background.js
-├── content.js
-├── i18n.js
-├── manifest.json
-├── styles.css
-└── DISCLAIMER.md / PRIVACY.md / CONTRIBUTING.md / LICENSE
-```
+[DISCLAIMER.md](DISCLAIMER.md) · [PRIVACY.md](PRIVACY.md) · [DEVELOPMENT.md](DEVELOPMENT.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 
 ---
 
@@ -106,4 +90,4 @@ Protect important X posts, delete in one click or safely in bulk. 100% local, op
 > - X's Terms of Service restrict automated website interaction outside official APIs; **all risks** (rate limits, verification, account restriction) belong solely to the user. Deletions are irreversible.
 > - Provided **"AS IS"** under the [MIT License](LICENSE). Prompt good-faith rename/modification/removal on rights-holder notice via GitHub Issues.
 
-[DISCLAIMER.md](DISCLAIMER.md) · [PRIVACY.md](PRIVACY.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+[DISCLAIMER.md](DISCLAIMER.md) · [PRIVACY.md](PRIVACY.md) · [DEVELOPMENT.md](DEVELOPMENT.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)

@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const vm = require('vm');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -35,39 +36,108 @@ function checkCssBraces(file) {
     if (depth !== 0) throw new Error(`Unbalanced braces in ${file}: depth=${depth}`);
 }
 
-function makeTestZip(entryName, contentBuf) {
-    const nameBuf = Buffer.from(entryName, 'utf8');
-    const compBuf = zlib.deflateRawSync(contentBuf);
+function makeTestZipMulti(entriesList) {
+    const localParts = [];
+    const cdParts = [];
+    let offset = 0;
 
-    const lfh = Buffer.alloc(30 + nameBuf.length);
-    lfh.writeUInt32LE(0x04034b50, 0);
-    lfh.writeUInt16LE(20, 4);
-    lfh.writeUInt16LE(8, 8);
-    lfh.writeUInt32LE(compBuf.length, 18);
-    lfh.writeUInt32LE(contentBuf.length, 22);
-    lfh.writeUInt16LE(nameBuf.length, 26);
-    nameBuf.copy(lfh, 30);
+    for (const { name, content } of entriesList) {
+        const nameBuf = Buffer.from(name, 'utf8');
+        const compBuf = zlib.deflateRawSync(content);
 
-    const cdOffset = lfh.length + compBuf.length;
-    const cd = Buffer.alloc(46 + nameBuf.length);
-    cd.writeUInt32LE(0x02014b50, 0);
-    cd.writeUInt16LE(20, 4);
-    cd.writeUInt16LE(20, 6);
-    cd.writeUInt16LE(8, 10);
-    cd.writeUInt32LE(compBuf.length, 20);
-    cd.writeUInt32LE(contentBuf.length, 24);
-    cd.writeUInt16LE(nameBuf.length, 28);
-    cd.writeUInt32LE(0, 42);
-    nameBuf.copy(cd, 46);
+        const lfh = Buffer.alloc(30 + nameBuf.length);
+        lfh.writeUInt32LE(0x04034b50, 0);
+        lfh.writeUInt16LE(20, 4);
+        lfh.writeUInt16LE(8, 8);
+        lfh.writeUInt32LE(compBuf.length, 18);
+        lfh.writeUInt32LE(content.length, 22);
+        lfh.writeUInt16LE(nameBuf.length, 26);
+        nameBuf.copy(lfh, 30);
 
+        const cd = Buffer.alloc(46 + nameBuf.length);
+        cd.writeUInt32LE(0x02014b50, 0);
+        cd.writeUInt16LE(20, 4);
+        cd.writeUInt16LE(20, 6);
+        cd.writeUInt16LE(8, 10);
+        cd.writeUInt32LE(compBuf.length, 20);
+        cd.writeUInt32LE(content.length, 24);
+        cd.writeUInt16LE(nameBuf.length, 28);
+        cd.writeUInt32LE(offset, 42);
+        nameBuf.copy(cd, 46);
+
+        localParts.push(lfh, compBuf);
+        cdParts.push(cd);
+        offset += lfh.length + compBuf.length;
+    }
+
+    const cdBuf = Buffer.concat(cdParts);
     const eocd = Buffer.alloc(22);
     eocd.writeUInt32LE(0x06054b50, 0);
-    eocd.writeUInt16LE(1, 8);
-    eocd.writeUInt16LE(1, 10);
-    eocd.writeUInt32LE(cd.length, 12);
-    eocd.writeUInt32LE(cdOffset, 16);
+    eocd.writeUInt16LE(entriesList.length, 8);
+    eocd.writeUInt16LE(entriesList.length, 10);
+    eocd.writeUInt32LE(cdBuf.length, 12);
+    eocd.writeUInt32LE(offset, 16);
 
-    return Buffer.concat([lfh, compBuf, cd, eocd]);
+    return Buffer.concat([...localParts, cdBuf, eocd]);
+}
+
+function makeTestZip(entryName, contentBuf) {
+    return makeTestZipMulti([{ name: entryName, content: contentBuf }]);
+}
+
+function makeMockElement() {
+    const classSet = new Set();
+    return {
+        textContent: '',
+        innerHTML: '',
+        style: {},
+        attrs: {},
+        classList: {
+            add: (...c) => c.forEach((x) => classSet.add(x)),
+            remove: (...c) => c.forEach((x) => classSet.delete(x)),
+            toggle: (x, force) => (force === undefined ? (classSet.has(x) ? classSet.delete(x) : classSet.add(x)) : force ? classSet.add(x) : classSet.delete(x)),
+            contains: (x) => classSet.has(x)
+        },
+        setAttribute(k, v) { this.attrs[k] = v; },
+        getAttribute(k) { return this.attrs[k] ?? null; },
+        appendChild() {},
+        append() {},
+        addEventListener() {},
+        click() {},
+        select() {},
+        remove() {}
+    };
+}
+
+function smokeRunInlineScript(scriptCode, label) {
+    const elements = new Map();
+    const getEl = (id) => {
+        if (!elements.has(id)) elements.set(id, makeMockElement());
+        return elements.get(id);
+    };
+    const sandbox = {
+        console,
+        setTimeout,
+        clearTimeout,
+        navigator: { language: 'en-US', userAgent: 'Chrome/130.0', clipboard: { writeText: async () => {} } },
+        localStorage: { getItem: () => null, setItem: () => {} },
+        location: { href: 'https://ismntr.github.io/easy-post-deleter/' },
+        document: {
+            documentElement: { lang: 'en' },
+            body: makeMockElement(),
+            getElementById: getEl,
+            querySelector: () => makeMockElement(),
+            querySelectorAll: () => [makeMockElement()],
+            createElement: makeMockElement,
+            execCommand: () => true
+        }
+    };
+    sandbox.window = sandbox;
+    try {
+        vm.runInNewContext(scriptCode, sandbox, { filename: label, timeout: 2000 });
+    } catch (err) {
+        throw new Error(`Runtime error in ${label} inline script: ${err.message}`);
+    }
 }
 
 async function main() {
@@ -146,6 +216,19 @@ async function main() {
         for (const ch of styleM[1]) { if (ch === '{') bd++; if (ch === '}') bd--; }
         if (bd !== 0) throw new Error(`Unbalanced inline CSS in ${rel}`);
         execFileSync(process.execPath, ['--check'], { input: scriptM[1] });
+        smokeRunInlineScript(scriptM[1], rel);
+    }
+
+    // 7b. Verify docs/sitemap.xml validity & symmetric hreflang="x-default"
+    const sitemapPath = path.join(ROOT, 'docs/sitemap.xml');
+    if (!fs.existsSync(sitemapPath)) throw new Error('Missing docs/sitemap.xml');
+    const sitemapXml = fs.readFileSync(sitemapPath, 'utf8');
+    if (!sitemapXml.includes('<urlset') || !sitemapXml.includes('hreflang="x-default"')) {
+        throw new Error('docs/sitemap.xml missing <urlset> or hreflang="x-default"');
+    }
+    const locs = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    if (locs.some((u) => /(?<!:)\/\//.test(u))) {
+        throw new Error('docs/sitemap.xml contains double-slash URL');
     }
 
     // 8. Test archive.js with a 10,000-post deflated ZIP archive
@@ -181,9 +264,41 @@ async function main() {
         throw new Error('Archive filter test failed');
     }
 
+    // Multi-part tweets*.js merge + deduplication test
+    const multiZip = makeTestZipMulti([
+        {
+            name: 'data/tweets.js',
+            content: Buffer.from('window.YTD.tweets.part0 = ' + JSON.stringify([
+                { tweet: { id_str: '101', full_text: 'part0 first' } },
+                { tweet: { id_str: '102', full_text: 'shared dup' } }
+            ]), 'utf8')
+        },
+        {
+            name: 'data/tweets-part1.js',
+            content: Buffer.from('window.YTD.tweets.part1 = ' + JSON.stringify([
+                { tweet: { id_str: '102', full_text: 'shared dup' } },
+                { tweet: { id_str: '103', full_text: 'part1 third' } }
+            ]), 'utf8')
+        }
+    ]);
+    const multiRes = await archive.parseArchiveBuffer(multiZip, 'multi.zip');
+    if (multiRes.posts.length !== 3) {
+        throw new Error(`Expected 3 deduplicated multi-part posts, got ${multiRes.posts.length}`);
+    }
+
+    // like.js fallback test
+    const likeZip = makeTestZip(
+        'data/like.js',
+        Buffer.from('window.YTD.like.part0 = ' + JSON.stringify([{ like: { tweetId: '555', fullText: 'liked post' } }]), 'utf8')
+    );
+    const likeRes = await archive.parseArchiveBuffer(likeZip, 'likes.zip');
+    if (likeRes.posts.length !== 1 || likeRes.posts[0].id !== '555') {
+        throw new Error('like.js fallback parse test failed');
+    }
+
     console.log(
         `VALIDATE OK: v${manifest.version}, ${langs.length} locales, ${baseKeys.length} i18n keys, ` +
-        `10k ZIP parsed in ${elapsed}ms, matched=${filtered.matched.length}, protectedSkipped=${filtered.protectedSkipped}`
+        `10k ZIP parsed in ${elapsed}ms, multiPart=3, like=1, matched=${filtered.matched.length}, protectedSkipped=${filtered.protectedSkipped}`
     );
 }
 

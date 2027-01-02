@@ -28,6 +28,7 @@
     let resetStatsArmed = false;
     let clearArmTimer = null;
     let resetStatsTimer = null;
+    let feedbackTimer = null;
     let lastAnimatedTotal = null;
 
     function t(key, params = []) {
@@ -81,10 +82,11 @@
     function showFeedback(text, isError = false) {
         const el = document.getElementById('protected-feedback');
         if (!el) return;
+        clearTimeout(feedbackTimer);
         el.textContent = text;
         el.classList.remove('hidden');
         el.classList.toggle('error', isError);
-        setTimeout(() => {
+        feedbackTimer = setTimeout(() => {
             el.classList.add('hidden');
         }, 2200);
     }
@@ -344,14 +346,16 @@
             btn.className = 'row-remove-btn';
             btn.textContent = t('popup.unprotect');
             btn.addEventListener('click', () => {
+                btn.disabled = true;
+                store.etdProtectedIds = store.etdProtectedIds.filter((x) => x !== row.id);
+                const nextMeta = { ...store.etdProtectedMeta };
+                delete nextMeta[row.id];
+                store.etdProtectedMeta = nextMeta;
                 tr.classList.add('removing');
                 setTimeout(() => {
-                    const nextIds = store.etdProtectedIds.filter((x) => x !== row.id);
-                    const nextMeta = { ...store.etdProtectedMeta };
-                    delete nextMeta[row.id];
                     chrome.storage.local.set({
-                        etdProtectedIds: nextIds,
-                        etdProtectedMeta: nextMeta
+                        etdProtectedIds: store.etdProtectedIds,
+                        etdProtectedMeta: store.etdProtectedMeta
                     });
                 }, 180);
             });
@@ -385,7 +389,7 @@
         const queueBtn = document.getElementById('clear-queue-btn');
         if (queueBtn) {
             queueBtn.textContent = t('popup.clearQueueBtn', [store.etdSelectedIds.length]);
-            queueBtn.disabled = store.etdSelectedIds.length === 0;
+            queueBtn.disabled = store.etdSelectedIds.length === 0 || Boolean(store.etdBulkJob?.active);
         }
 
         const modeSel = document.getElementById('setting-mode');
@@ -537,7 +541,7 @@
         // Export JSON
         document.getElementById('export-btn')?.addEventListener('click', () => {
             const payload = {
-                version: '1.0.0',
+                version: chrome.runtime.getManifest?.().version || '1.2.0',
                 exportedAt: new Date().toISOString(),
                 protectedPosts: store.etdProtectedIds.map((id) => {
                     const meta = store.etdProtectedMeta[id] || {};
@@ -554,8 +558,10 @@
             const a = document.createElement('a');
             a.href = url;
             a.download = 'easy-post-deleter-protected.json';
+            document.body.appendChild(a);
             a.click();
-            URL.revokeObjectURL(url);
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         });
 
         // Import JSON
@@ -596,9 +602,11 @@
                     count += 1;
                 }
 
+                const nextSelected = store.etdSelectedIds.filter((x) => !nextIds.has(x));
                 chrome.storage.local.set({
                     etdProtectedIds: Array.from(nextIds),
-                    etdProtectedMeta: nextMeta
+                    etdProtectedMeta: nextMeta,
+                    etdSelectedIds: nextSelected
                 });
                 showFeedback(t('popup.importDone', [count]), false);
             } catch {
@@ -702,8 +710,10 @@
             const a = document.createElement('a');
             a.href = url;
             a.download = 'easy-post-deleter-filtered.csv';
+            document.body.appendChild(a);
             a.click();
-            URL.revokeObjectURL(url);
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         });
 
         document.getElementById('archive-queue-btn')?.addEventListener('click', () => {
@@ -813,11 +823,15 @@
         if (Array.isArray(res.etdProtectedIds)) store.etdProtectedIds = res.etdProtectedIds;
         if (res.etdProtectedMeta && typeof res.etdProtectedMeta === 'object') store.etdProtectedMeta = res.etdProtectedMeta;
         if (Array.isArray(res.etdSelectedIds)) store.etdSelectedIds = res.etdSelectedIds;
-        store.etdBulkJob = res.etdBulkJob && res.etdBulkJob.active ? res.etdBulkJob : null;
+        if ('etdBulkJob' in res) {
+            store.etdBulkJob = res.etdBulkJob && res.etdBulkJob.active ? res.etdBulkJob : null;
+        }
         if (typeof res.etdLanguage === 'string') store.etdLanguage = res.etdLanguage;
         if (['delete', 'unrepost', 'unlike'].includes(res.etdActionMode)) store.etdActionMode = res.etdActionMode;
         if (res.etdStats && typeof res.etdStats === 'object') store.etdStats = res.etdStats;
-        store.etdSettings = normalizeSettings(res.etdSettings);
+        if ('etdSettings' in res && res.etdSettings) {
+            store.etdSettings = normalizeSettings(res.etdSettings);
+        }
     }
 
     chrome.storage.onChanged.addListener(async (changes, areaName) => {

@@ -10,9 +10,10 @@
     <link rel="alternate" hreflang="tr" href="https://ismntr.github.io/easy-post-deleter/">
     <link rel="alternate" hreflang="en" href="https://ismntr.github.io/easy-post-deleter/en/">
     <link rel="alternate" hreflang="x-default" href="https://ismntr.github.io/easy-post-deleter/">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="https://ismntr.github.io/easy-post-deleter/sitemap.xml">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="en_US">
-    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:locale:alternate" content="tr_TR">
     <meta property="og:title" content="Easy Post Deleter — Safe Local Bulk Post Cleaner">
     <meta property="og:description" content="Lock posts you want to keep and bulk delete safely with zero external servers. Free, open source, 10 languages.">
     <meta property="og:url" content="https://ismntr.github.io/easy-post-deleter/en/">
@@ -31,7 +32,7 @@
       "softwareVersion": "1.2.0",
       "inLanguage": ["tr", "en", "es", "fr", "de", "pt", "ru", "ar", "ja", "zh"],
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-      "url": "https://ismntr.github.io/easy-post-deleter/",
+      "url": "https://ismntr.github.io/easy-post-deleter/en/",
       "downloadUrl": "https://github.com/ismntr/easy-post-deleter/releases/latest",
       "license": "https://opensource.org/licenses/MIT",
       "description": "Free open-source browser extension for protecting important posts and safely bulk deleting your own posts locally with zero tracking."
@@ -42,9 +43,9 @@
       "@context": "https://schema.org",
       "@type": "FAQPage",
       "mainEntity": [
-        { "@type": "Question", "name": "Verilerimi veya şifremi toplar mı?", "acceptedAnswer": { "@type": "Answer", "text": "Hayır. Hiçbir sunucuya veri gitmez; tüm ayarlar yalnızca chrome.storage.local alanında saklanır." } },
-        { "@type": "Question", "name": "Silinen gönderiler geri alınabilir mi?", "acceptedAnswer": { "@type": "Answer", "text": "Hayır. X silmeleri kalıcıdır. Toplu silmeden önce önemli gönderileri kilitleyin ve yerel yedek alın." } },
-        { "@type": "Question", "name": "chrome://extensions neden tıklanmıyor?", "acceptedAnswer": { "@type": "Answer", "text": "Tarayıcılar güvenlik nedeniyle iç ayar linklerini engeller. Kopyala ile yeni sekmeye yapıştırın." } }
+        { "@type": "Question", "name": "Does it collect my data or password?", "acceptedAnswer": { "@type": "Answer", "text": "No. Zero external requests; settings stay solely in chrome.storage.local." } },
+        { "@type": "Question", "name": "Can deleted posts be recovered?", "acceptedAnswer": { "@type": "Answer", "text": "No. X deletions are permanent. Lock important posts first." } },
+        { "@type": "Question", "name": "Why can't I click chrome://extensions?", "acceptedAnswer": { "@type": "Answer", "text": "Browsers block internal URL clicks for security. Copy and paste it." } }
       ]
     }
     </script>
@@ -188,6 +189,9 @@
         }
 
         .lang-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             height: 32px;
             padding: 0 10px;
             border: 1px solid var(--border);
@@ -196,12 +200,14 @@
             color: var(--muted);
             font-size: 12px;
             font-weight: 700;
+            text-decoration: none;
             cursor: pointer;
         }
 
         .lang-btn:hover {
             border-color: var(--sky);
             color: var(--sky);
+            text-decoration: none;
         }
 
         /* Buttons */
@@ -1177,7 +1183,7 @@
             </nav>
 
             <div class="nav-actions">
-                <button type="button" id="lang-toggle" class="lang-btn" aria-label="Switch language">EN</button>
+                <a href="../" id="lang-toggle" class="lang-btn" aria-label="Türkçe'ye geç">TR</a>
                 <a href="https://github.com/ismntr/easy-post-deleter" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" data-i18n="nav.github">GitHub</a>
                 <a href="https://github.com/ismntr/easy-post-deleter/archive/refs/heads/main.zip" class="btn btn-sky btn-sm" data-i18n="nav.download">İndir</a>
             </div>
@@ -1694,14 +1700,20 @@ status.cooldown=Mola {0} ({1}/{2})</code></pre>
                 if (el) el.textContent = text;
             }
 
-            function renderDemo() {
+            function renderDemo(preserveStatus = false) {
                 const feed = document.getElementById('demo-feed');
                 const disclaimer = document.getElementById('demo-disclaimer');
                 const bulkBtn = document.getElementById('demo-bulk-btn');
+                const dryEl = document.getElementById('demo-dry-run');
                 if (!feed || !disclaimer || !bulkBtn) return;
 
                 disclaimer.classList.toggle('hidden', demoAccepted);
                 feed.innerHTML = '';
+
+                const visiblePosts = demoFilter === 'old' ? demoPosts.filter((p) => p.time !== '2h') : demoPosts;
+                const readyCount = visiblePosts.filter((p) => !p.protected).length;
+                const protCount = visiblePosts.filter((p) => p.protected).length;
+                if (dryEl) dryEl.textContent = t('demo.dryRun', [readyCount, protCount]);
 
                 if (demoPosts.length === 0) {
                     const empty = document.createElement('div');
@@ -1709,12 +1721,6 @@ status.cooldown=Mola {0} ({1}/{2})</code></pre>
                     empty.textContent = t('demo.empty');
                     feed.appendChild(empty);
                 } else {
-                    const visiblePosts = demoFilter === 'old' ? demoPosts.filter((p) => p.time !== '2h') : demoPosts;
-                    const readyCount = visiblePosts.filter((p) => !p.protected).length;
-                    const protCount = visiblePosts.filter((p) => p.protected).length;
-                    const dryEl = document.getElementById('demo-dry-run');
-                    if (dryEl) dryEl.textContent = t('demo.dryRun', [readyCount, protCount]);
-
                     for (const post of visiblePosts) {
                         const card = document.createElement('article');
                         card.className = 'demo-post';
@@ -1768,7 +1774,7 @@ status.cooldown=Mola {0} ({1}/{2})</code></pre>
                         delBtn.addEventListener('click', () => {
                             demoPosts = demoPosts.filter((p) => p.id !== post.id);
                             setDemoStatus(t('demo.done', [1]));
-                            renderDemo();
+                            renderDemo(true);
                         });
 
                         actions.append(selBtn, lockBtn, delBtn);
@@ -1802,7 +1808,7 @@ status.cooldown=Mola {0} ({1}/{2})</code></pre>
                 } else {
                     bulkBtn.classList.add('hidden');
                     bulkBtn.classList.remove('stopping');
-                    setDemoStatus(t('demo.ready'));
+                    if (!preserveStatus) setDemoStatus(t('demo.ready'));
                 }
             }
 
@@ -1859,7 +1865,7 @@ status.cooldown=Mola {0} ({1}/{2})</code></pre>
                 demoBusy = false;
                 demoCancel = false;
                 setDemoStatus(wasCancelled ? t('demo.stopped') : t('demo.done', [deleted]));
-                renderDemo();
+                renderDemo(true);
 
                 setTimeout(() => {
                     if (!demoBusy && wrap) {
@@ -1895,6 +1901,21 @@ status.cooldown=Mola {0} ({1}/{2})</code></pre>
                     });
                 });
 
+                const tabs = document.querySelectorAll('.url-tabs .url-tab[data-url]');
+                const urlCode = document.getElementById('selected-ext-url');
+                const mockAddr = document.getElementById('mock-addr-text');
+                const copyBtn = document.getElementById('copy-url-btn');
+
+                tabs.forEach((tab) => {
+                    tab.addEventListener('click', () => {
+                        tabs.forEach((tEl) => tEl.classList.remove('active'));
+                        tab.classList.add('active');
+                        const url = tab.getAttribute('data-url');
+                        if (urlCode) urlCode.textContent = url;
+                        if (mockAddr) mockAddr.textContent = url;
+                    });
+                });
+
                 // Auto-detect Chromium browser for the URL helper
                 const ua = navigator.userAgent || '';
                 const detectedUrl = ua.includes('Edg/')
@@ -1909,7 +1930,6 @@ status.cooldown=Mola {0} ({1}/{2})</code></pre>
 
                 document.getElementById('lang-toggle')?.addEventListener('click', () => {
                     localStorage.setItem('etdDocsLang', 'tr');
-                    window.location.href = '../';
                 });
 
                 document.getElementById('demo-accept-btn')?.addEventListener('click', () => {
@@ -1925,21 +1945,6 @@ status.cooldown=Mola {0} ({1}/{2})</code></pre>
                     link.addEventListener('click', () => {
                         navLinks.forEach((l) => l.classList.remove('active'));
                         link.classList.add('active');
-                    });
-                });
-
-                const tabs = document.querySelectorAll('.url-tab');
-                const urlCode = document.getElementById('selected-ext-url');
-                const mockAddr = document.getElementById('mock-addr-text');
-                const copyBtn = document.getElementById('copy-url-btn');
-
-                tabs.forEach((tab) => {
-                    tab.addEventListener('click', () => {
-                        tabs.forEach((tEl) => tEl.classList.remove('active'));
-                        tab.classList.add('active');
-                        const url = tab.getAttribute('data-url');
-                        if (urlCode) urlCode.textContent = url;
-                        if (mockAddr) mockAddr.textContent = url;
                     });
                 });
 

@@ -95,7 +95,9 @@
     const UNREPOST_LABELS = new Set([
         'undo repost',
         'undo retweet',
+        'reposted',
         'yeniden gönderiyi geri al',
+        'yeniden gönderildi',
         'deshacer republicación',
         'annuler la republication',
         'repost rückgängig machen',
@@ -104,6 +106,22 @@
         'إلغاء إعادة النشر',
         'リポストを取り消す',
         '取消转帖'
+    ]);
+
+    const UNLIKE_LABELS = new Set([
+        'unlike',
+        'liked',
+        'remove like',
+        'beğeniyi kaldır',
+        'beğenildi',
+        'ya no me gusta',
+        'je n\'aime plus',
+        'gefällt mir nicht mehr',
+        'descurtir',
+        'убрать отметку «нравится»',
+        'إلغاء الإعجاب',
+        'いいねを取り消す',
+        '取消喜欢'
     ]);
 
     const DEFAULT_SETTINGS = {
@@ -143,7 +161,7 @@
         settings: { ...DEFAULT_SETTINGS }
     };
 
-    const processedContainers = new WeakSet();
+    const containerBarMap = new WeakMap();
     const containerIdCache = new WeakMap();
     const perfStats = { scans: 0, totalMs: 0, lastMs: 0 };
 
@@ -471,7 +489,12 @@
 
         const candidates = Array.from(container.querySelectorAll('button, a, [role="button"]'));
         for (const el of candidates) {
-            if (el.closest('[role="group"]') || el.closest('.etd-card-actions') || el.classList.contains('etd-boost-del-pill')) {
+            if (
+                el.closest('[role="group"]') ||
+                el.closest('.etd-card-actions') ||
+                el.classList.contains('etd-boost-del-pill') ||
+                (el.closest('[role="link"], [data-testid="quoteTweet"]') && el.closest('[role="link"], [data-testid="quoteTweet"]') !== container)
+            ) {
                 continue;
             }
             const text = (el.textContent || '').trim().toLowerCase();
@@ -507,7 +530,7 @@
             e.preventDefault();
             e.stopPropagation();
             const id = getTweetId(article) || article.querySelector('.etd-card-actions')?.getAttribute('data-etd-tweet-id');
-            runDeleteSequence(article, id);
+            runPostAction(article, id);
         });
 
         boostBtn.classList.add('etd-replaced-boost');
@@ -609,6 +632,11 @@
     function getTweetId(container) {
         if (!container) return null;
 
+        const urlId = getStatusIdFromUrl();
+        if (urlId && container === findOpenTweet()) {
+            return urlId;
+        }
+
         const timeAnchor = container.querySelector('a[href*="/status/"] time, a[href*="/post/"] time')?.closest('a');
         if (timeAnchor) {
             const id = extractStatusIdFromValue(timeAnchor.getAttribute('href'));
@@ -622,23 +650,14 @@
         }
 
         const links = Array.from(container.querySelectorAll('a[href], [data-href]'));
-        let quotedFallback = null;
         for (const el of links) {
             const raw = el.getAttribute('href') || el.getAttribute('data-href');
             const id = extractStatusIdFromValue(raw);
             if (!id) continue;
 
-            const quoteBox = el.closest('[role="link"]');
+            const quoteBox = el.closest('[role="link"], [data-testid="quoteTweet"]');
             const isInsideQuote = quoteBox && quoteBox !== container && container.contains(quoteBox);
             if (!isInsideQuote) return id;
-            if (!quotedFallback) quotedFallback = id;
-        }
-
-        if (quotedFallback) return quotedFallback;
-
-        const urlId = getStatusIdFromUrl();
-        if (urlId && container === findOpenTweet()) {
-            return urlId;
         }
 
         return null;
@@ -1166,6 +1185,7 @@
 
             const confirmBtn = await waitForCondition(findConfirmButton, 2500);
             if (!confirmBtn) {
+                document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
                 if (!silentStatus) setStatus(t('error.confirmDidNotOpen'), true);
                 return { ok: false, reason: 'no_confirm' };
             }
@@ -1207,7 +1227,13 @@
         }
         if (state.isBusy) return { ok: false, reason: 'busy' };
 
-        const btn = article.querySelector('[data-testid="unretweet"]');
+        let btn = article.querySelector('[data-testid="unretweet"]');
+        if (!btn) {
+            btn = Array.from(article.querySelectorAll('[role="group"] button[aria-label], [role="group"] [role="button"][aria-label]')).find((el) => {
+                const label = (el.getAttribute('aria-label') || '').trim().toLowerCase();
+                return Array.from(UNREPOST_LABELS).some((kw) => label.includes(kw));
+            }) || null;
+        }
         if (!btn) {
             if (!silentStatus) setStatus(t('error.unrepostNotFound'), true, 2000);
             return { ok: false, reason: 'no_repost_btn' };
@@ -1216,6 +1242,7 @@
         clearStatusTimer();
         state.isBusy = true;
         if (!silentStatus) syncUI();
+        syncAllCardsUI();
         let result = { ok: false, reason: 'unknown' };
         try {
             btn.click();
@@ -1227,6 +1254,7 @@
                 ) || null;
             }, 2200);
             if (!confirmBtn) {
+                document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
                 if (!silentStatus) setStatus(t('error.confirmDidNotOpen'), true);
                 return { ok: false, reason: 'no_confirm' };
             }
@@ -1263,7 +1291,13 @@
         }
         if (state.isBusy) return { ok: false, reason: 'busy' };
 
-        const btn = article.querySelector('[data-testid="unlike"]');
+        let btn = article.querySelector('[data-testid="unlike"]');
+        if (!btn) {
+            btn = Array.from(article.querySelectorAll('[role="group"] button[aria-label], [role="group"] [role="button"][aria-label]')).find((el) => {
+                const label = (el.getAttribute('aria-label') || '').trim().toLowerCase();
+                return Array.from(UNLIKE_LABELS).some((kw) => label.includes(kw));
+            }) || null;
+        }
         if (!btn) {
             if (!silentStatus) setStatus(t('error.unlikeNotFound'), true, 2000);
             return { ok: false, reason: 'no_like_btn' };
@@ -1272,6 +1306,7 @@
         clearStatusTimer();
         state.isBusy = true;
         if (!silentStatus) syncUI();
+        syncAllCardsUI();
         try {
             btn.click();
             await sleep(120);
@@ -1373,26 +1408,33 @@
                 }
 
                 const nextIndex = job.deleted + job.failed + job.skipped + 1;
-                const minMs = (state.settings.minDelaySec || MIN_DELAY_MS / 1000) * 1000;
-                const maxMs = (state.settings.maxDelaySec || MAX_DELAY_MS / 1000) * 1000;
-                const delayMs =
-                    job.deleted === 0 && job.failed === 0
-                        ? INITIAL_LEAD_MS
-                        : randomInt(minMs, maxMs);
+                const justNavigated = job.justNavigatedId === tweetId;
+                if (justNavigated) {
+                    job.justNavigatedId = null;
+                    saveBulkJob(job);
+                } else {
+                    const minMs = (state.settings.minDelaySec || MIN_DELAY_MS / 1000) * 1000;
+                    const maxMs = (state.settings.maxDelaySec || MAX_DELAY_MS / 1000) * 1000;
+                    const delayMs =
+                        job.deleted === 0 && job.failed === 0
+                            ? INITIAL_LEAD_MS
+                            : randomInt(minMs, maxMs);
 
-                const completedWait = await waitWithStepBar(
-                    delayMs,
-                    (remaining) => t('status.waiting', [formatCountdown(remaining), nextIndex, job.total]),
-                    false
-                );
-                if (!completedWait) break;
+                    const completedWait = await waitWithStepBar(
+                        delayMs,
+                        (remaining) => t('status.waiting', [formatCountdown(remaining), nextIndex, job.total]),
+                        false
+                    );
+                    if (!completedWait) break;
+                }
 
                 let targetEl = findTweetElementById(tweetId);
                 if (!targetEl) {
                     if (getStatusIdFromUrl() !== tweetId) {
+                        job.justNavigatedId = tweetId;
                         saveBulkJob(job);
                         setStatus(t('status.openingProgress', [nextIndex, job.total]));
-                        window.location.href = `https://x.com/i/status/${tweetId}`;
+                        window.location.href = `${window.location.origin}/i/status/${tweetId}`;
                         return;
                     }
                     targetEl = await waitForCondition(() => findTweetElementById(tweetId), 4000);
@@ -1450,15 +1492,19 @@
             }
 
             const finishedJob = state.activeJob;
+            const deletedCount = finishedJob?.deleted ?? 0;
+            const totalCount = finishedJob?.total ?? 0;
             const summaryText = pausedDueToErrors
                 ? t('error.pausedRateLimit')
                 : state.bulkCancelRequested
-                    ? t('status.stopped', [finishedJob.deleted, finishedJob.total])
-                    : t('status.done', [finishedJob.deleted]);
+                    ? t('status.stopped', [deletedCount, totalCount])
+                    : t('status.done', [deletedCount]);
 
             saveBulkJob(null);
             state.bulkCancelRequested = false;
 
+            syncAllCardsUI();
+            syncUI();
             updateProgressUI({
                 visible: true,
                 stepPercent: 100,
@@ -1467,8 +1513,6 @@
                 cooldown: false
             });
             setStatus(summaryText, pausedDueToErrors);
-            syncAllCardsUI();
-            syncUI();
 
             progressHideTimer = setTimeout(() => {
                 progressHideTimer = null;
@@ -1547,7 +1591,7 @@
                 setStatus(t('error.openPostOrCard'), true, 2200);
                 return;
             }
-            runDeleteSequence(target, state.currentOpenTweetId);
+            runPostAction(target, state.currentOpenTweetId);
         });
 
         bulkBtn = document.createElement('button');
@@ -1652,11 +1696,12 @@
         const isDetailKey = getStatusIdFromUrl() ? '1' : '0';
         for (const article of articles) {
             const replacedBoost = injectBoostReplacement(article);
-            const existing = processedContainers.has(article)
-                ? article.querySelector('.etd-card-actions')
-                : article.querySelector('.etd-card-actions');
+            let existing = containerBarMap.get(article);
+            if (!existing || !existing.isConnected) {
+                existing = article.querySelector('.etd-card-actions');
+                if (existing) containerBarMap.set(article, existing);
+            }
             if (existing) {
-                processedContainers.add(article);
                 const cachedId = containerIdCache.get(article);
                 const currentId = cachedId || getTweetId(article) || '';
                 if (currentId) containerIdCache.set(article, currentId);
@@ -1713,7 +1758,7 @@
             });
 
             bar.append(selectBtn, protectBtn, delBtn);
-            processedContainers.add(article);
+            containerBarMap.set(article, bar);
             const resolvedId = getTweetId(article) || '';
             if (resolvedId) containerIdCache.set(article, resolvedId);
             syncCardUI(bar, article);
@@ -1874,6 +1919,13 @@
             const list = changes[STORAGE_KEYS.selectedIds].newValue;
             state.selectedIds = new Set(Array.isArray(list) ? list : []);
         }
+        if (changes[STORAGE_KEYS.bulkJob]) {
+            const nextJob = changes[STORAGE_KEYS.bulkJob].newValue;
+            state.activeJob = nextJob && nextJob.active ? nextJob : null;
+            if (!state.activeJob) {
+                state.bulkCancelRequested = true;
+            }
+        }
         if (changes[STORAGE_KEYS.language] && window.ETDi18n) {
             const nextLang = changes[STORAGE_KEYS.language].newValue || 'auto';
             if (nextLang !== window.ETDi18n.getSelectedLanguage()) {
@@ -1943,4 +1995,14 @@
         }
     });
     rootWatchObserver.observe(document.body, { childList: true });
+
+    // Lightweight SPA route / root health check
+    setInterval(() => {
+        const betterRootReady =
+            observedRoot === document.body && Boolean(document.querySelector('[data-testid="primaryColumn"], main'));
+        if (!observedRoot || !observedRoot.isConnected || window.location.href !== state.lastUrl || betterRootReady) {
+            attachPrimaryObserver();
+            scheduleRefresh();
+        }
+    }, 1000);
 })();

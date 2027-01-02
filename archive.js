@@ -2,14 +2,20 @@
     'use strict';
 
     const EOCD_SIG = 0x06054b50;
+    const ZIP64_EOCD_LOC_SIG = 0x07064b50;
+    const ZIP64_EOCD_SIG = 0x06064b50;
     const CD_SIG = 0x02014b50;
     const LFH_SIG = 0x04034b50;
-    const TARGET_ENTRIES = [
-        /(?:^|\/)data\/tweets\.js$/i,
-        /(?:^|\/)tweets\.js$/i,
-        /(?:^|\/)data\/tweet\.js$/i,
-        /(?:^|\/)tweet\.js$/i,
-        /(?:^|\/)data\/like\.js$/i
+
+    const TWEET_ENTRY_PATTERNS = [
+        /(?:^|\/)data\/tweets(?:-part\d+)?\.js$/i,
+        /(?:^|\/)tweets(?:-part\d+)?\.js$/i,
+        /(?:^|\/)data\/tweet(?:-part\d+)?\.js$/i,
+        /(?:^|\/)tweet(?:-part\d+)?\.js$/i
+    ];
+    const LIKE_ENTRY_PATTERNS = [
+        /(?:^|\/)data\/like\.js$/i,
+        /(?:^|\/)like\.js$/i
     ];
 
     function readU16(view, offset) {
@@ -20,28 +26,20 @@
         return view.getUint32(offset, true);
     }
 
+    function readU64(view, offset) {
+        if (typeof view.getBigUint64 === 'function') {
+            return Number(view.getBigUint64(offset, true));
+        }
+        const lo = view.getUint32(offset, true);
+        const hi = view.getUint32(offset + 4, true);
+        return hi * 0x100000000 + lo;
+    }
+
     async function inflateRawBytes(compressed) {
-        if (typeof DecompressionStream === 'function') {
-            const ds = new DecompressionStream('deflate-raw');
-            const writer = ds.writable.getWriter();
-            writer.write(compressed);
-            writer.close();
-            const reader = ds.readable.getReader();
-            const chunks = [];
-            let total = 0;
-            while (true) {
-                const { value, done } = await reader.read();
-                if (done) break;
-                chunks.push(value);
-                total += value.byteLength;
-            }
-            const out = new Uint8Array(total);
-            let pos = 0;
-            for (const c of chunks) {
-                out.set(c, pos);
-                pos += c.byteLength;
-            }
-            return out;
+        if (typeof DecompressionStream === 'function' && typeof Response === 'function' && typeof Blob === 'function') {
+            const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+            const ab = await new Response(stream).arrayBuffer();
+            return new Uint8Array(ab);
         }
 
         if (typeof require === 'function') {
@@ -60,64 +58,46 @@
         return -1;
     }
 
-    async function extractTargetFromZip(buffer) {
-        const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
-        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-        const eocdOffset = findEocdOffset(view);
-        if (eocdOffset === -1) {
-            throw new Error('Invalid ZIP file (EOCD not found).');
+    function parseZip64Extra(view, start, end, needUncomp, needComp, needLfh) {
+        let pos = start;
+        let uncompSize = null;
+        let compSize = null;
+        let localHeaderOffset = null;
+
+        while (pos + 4 <= end) {
+            const headerId = readU16(view, pos);
+            const dataSize = readU16(view, pos + 2);
+            pos += 4;
+            if (pos + dataSize > end) break;
+            if (headerId === 0x0001) {
+                let fpos = pos;
+                if (needUncomp && fpos + 8 <= pos + dataSize) {
+                    uncompSize = readU64(view, fpos);
+                    fpos += 8;
+                }
+                if (needComp && fpos + 8 <= pos + dataSize) {
+                    compSize = readU64(view, fpos);
+                    fpos += 8;
+                }
+                if (needLfh && fpos + 8 <= pos + dataSize) {
+                    localHeaderOffset = readU64(view, fpos);
+                }
+                break;
+            }
+            pos += dataSize;
         }
 
-        const totalEntries = readU16(view, eocdOffset + 10);
-        const cdOffset = readU32(view, eocdOffset + 16);
-        const decoder = new TextDecoder('utf-8');
+        return { uncompSize, compSize, localHeaderOffset };
+    }
 
-        const entries = [];
-        let cursor = cdOffset;
-        for (let i = 0; i < totalEntries && cursor + 46 <= view.byteLength; i++) {
-            if (readU32(view, cursor) !== CD_SIG) break;
-            const method = readU16(view, cursor + 10);
-            const compSize = readU32(view, cursor + 20);
-            const nameLen = readU16(view, cursor + 28);
-            const extraLen = readU16(view, cursor + 30);
-            const commentLen = readU16(view, cursor + 32);
-            const localHeaderOffset = readU32(view, cursor + 42);
-            const name = decoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLen));
-            entries.push({ name, method, compSize, localHeaderOffset });
-            cursor += 46 + nameLen + extraLen + commentLen;
+    function selectTargetEntries(entries) {
+        const tweetMatches = entries.filter((e) => TWEET_ENTRY_PATTERNS.some((rx) => rx.test(e.name)));
+        if (tweetMatches.length > 0) {
+            tweetMatches.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+            return tweetMatches;
         }
-
-        let chosen = null;
-        for (const regex of TARGET_ENTRIES) {
-            chosen = entries.find((e) => regex.test(e.name));
-            if (chosen) break;
-        }
-        if (!chosen) {
-            throw new Error('No tweets.js or like.js entry found inside ZIP.');
-        }
-
-        const lfh = chosen.localHeaderOffset;
-        if (lfh + 30 > view.byteLength || readU32(view, lfh) !== LFH_SIG) {
-            throw new Error('Invalid local file header inside ZIP.');
-        }
-        const localNameLen = readU16(view, lfh + 26);
-        const localExtraLen = readU16(view, lfh + 28);
-        const dataStart = lfh + 30 + localNameLen + localExtraLen;
-        const compressed = bytes.subarray(dataStart, dataStart + chosen.compSize);
-
-        let rawBytes;
-        if (chosen.method === 0) {
-            rawBytes = compressed;
-        } else if (chosen.method === 8) {
-            rawBytes = await inflateRawBytes(compressed);
-        } else {
-            throw new Error(`Unsupported ZIP compression method: ${chosen.method}`);
-        }
-
-        return {
-            entryName: chosen.name,
-            text: decoder.decode(rawBytes)
-        };
+        const likeMatches = entries.filter((e) => LIKE_ENTRY_PATTERNS.some((rx) => rx.test(e.name)));
+        return likeMatches;
     }
 
     function parseArchiveText(rawText) {
@@ -172,22 +152,159 @@
         return posts;
     }
 
+    async function extractTargetsFromZipReader(totalSize, readRange) {
+        const tailLen = Math.min(totalSize, 65557);
+        const tailStart = totalSize - tailLen;
+        const tailBytes = await readRange(tailStart, tailLen);
+        const tailView = new DataView(tailBytes.buffer, tailBytes.byteOffset, tailBytes.byteLength);
+
+        const eocdRel = findEocdOffset(tailView);
+        if (eocdRel === -1) {
+            throw new Error('Invalid ZIP file (EOCD not found).');
+        }
+
+        let totalEntries = readU16(tailView, eocdRel + 10);
+        let cdSize = readU32(tailView, eocdRel + 12);
+        let cdOffset = readU32(tailView, eocdRel + 16);
+
+        // ZIP64 End of Central Directory Locator support
+        if (
+            (totalEntries === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) &&
+            eocdRel >= 20 &&
+            readU32(tailView, eocdRel - 20) === ZIP64_EOCD_LOC_SIG
+        ) {
+            const z64Offset = readU64(tailView, eocdRel - 12);
+            const z64Bytes = await readRange(z64Offset, 56);
+            const z64View = new DataView(z64Bytes.buffer, z64Bytes.byteOffset, z64Bytes.byteLength);
+            if (readU32(z64View, 0) === ZIP64_EOCD_SIG) {
+                totalEntries = readU64(z64View, 32);
+                cdSize = readU64(z64View, 40);
+                cdOffset = readU64(z64View, 48);
+            }
+        }
+
+        const cdBytes = await readRange(cdOffset, cdSize);
+        const cdView = new DataView(cdBytes.buffer, cdBytes.byteOffset, cdBytes.byteLength);
+        const decoder = new TextDecoder('utf-8');
+
+        const entries = [];
+        let cursor = 0;
+        for (let i = 0; i < totalEntries && cursor + 46 <= cdView.byteLength; i++) {
+            if (readU32(cdView, cursor) !== CD_SIG) break;
+            const method = readU16(cdView, cursor + 10);
+            let compSize = readU32(cdView, cursor + 20);
+            let uncompSize = readU32(cdView, cursor + 24);
+            const nameLen = readU16(cdView, cursor + 28);
+            const extraLen = readU16(cdView, cursor + 30);
+            const commentLen = readU16(cdView, cursor + 32);
+            let localHeaderOffset = readU32(cdView, cursor + 42);
+
+            const nameStart = cursor + 46;
+            const extraStart = nameStart + nameLen;
+            const extraEnd = extraStart + extraLen;
+            const name = decoder.decode(cdBytes.subarray(nameStart, extraStart));
+
+            const needUncomp = uncompSize === 0xffffffff;
+            const needComp = compSize === 0xffffffff;
+            const needLfh = localHeaderOffset === 0xffffffff;
+            if ((needUncomp || needComp || needLfh) && extraEnd <= cdView.byteLength) {
+                const z64 = parseZip64Extra(cdView, extraStart, extraEnd, needUncomp, needComp, needLfh);
+                if (z64.uncompSize !== null) uncompSize = z64.uncompSize;
+                if (z64.compSize !== null) compSize = z64.compSize;
+                if (z64.localHeaderOffset !== null) localHeaderOffset = z64.localHeaderOffset;
+            }
+
+            entries.push({ name, method, compSize, uncompSize, localHeaderOffset });
+            cursor = extraEnd + commentLen;
+        }
+
+        const chosenList = selectTargetEntries(entries);
+        if (chosenList.length === 0) {
+            throw new Error('No tweets.js or like.js entry found inside ZIP.');
+        }
+
+        const results = [];
+        for (const chosen of chosenList) {
+            const lfhBytes = await readRange(chosen.localHeaderOffset, 30);
+            const lfhView = new DataView(lfhBytes.buffer, lfhBytes.byteOffset, lfhBytes.byteLength);
+            if (lfhView.byteLength < 30 || readU32(lfhView, 0) !== LFH_SIG) {
+                throw new Error('Invalid local file header inside ZIP.');
+            }
+            const localNameLen = readU16(lfhView, 26);
+            const localExtraLen = readU16(lfhView, 28);
+            const dataStart = chosen.localHeaderOffset + 30 + localNameLen + localExtraLen;
+            const compressed = await readRange(dataStart, chosen.compSize);
+
+            let rawBytes;
+            if (chosen.method === 0) {
+                rawBytes = compressed;
+            } else if (chosen.method === 8) {
+                rawBytes = await inflateRawBytes(compressed);
+            } else {
+                throw new Error(`Unsupported ZIP compression method: ${chosen.method}`);
+            }
+
+            results.push({
+                entryName: chosen.name,
+                text: decoder.decode(rawBytes)
+            });
+        }
+
+        return results;
+    }
+
+    function mergeParsedParts(parts) {
+        const seen = new Set();
+        const merged = [];
+        for (const part of parts) {
+            const posts = parseArchiveText(part.text);
+            for (const p of posts) {
+                if (!seen.has(p.id)) {
+                    seen.add(p.id);
+                    merged.push(p);
+                }
+            }
+        }
+        return merged;
+    }
+
     async function parseArchiveBuffer(buffer, fileName = '') {
         const lower = String(fileName || '').toLowerCase();
         const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
         const isZip = lower.endsWith('.zip') || (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b);
 
         if (isZip) {
-            const { entryName, text } = await extractTargetFromZip(bytes);
-            return { entryName, posts: parseArchiveText(text) };
+            const readRange = async (offset, length) => bytes.subarray(offset, offset + length);
+            const parts = await extractTargetsFromZipReader(bytes.byteLength, readRange);
+            const posts = mergeParsedParts(parts);
+            return { entryName: parts.map((p) => p.entryName).join(', '), posts };
         }
+
         const decoder = new TextDecoder('utf-8');
         return { entryName: fileName || 'tweets.js', posts: parseArchiveText(decoder.decode(bytes)) };
     }
 
     async function parseArchiveFile(file) {
-        const buf = await file.arrayBuffer();
-        return parseArchiveBuffer(new Uint8Array(buf), file.name);
+        const lower = String(file?.name || '').toLowerCase();
+        let isZip = lower.endsWith('.zip');
+        if (!isZip && file.size >= 4) {
+            const sigBytes = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+            isZip = sigBytes[0] === 0x50 && sigBytes[1] === 0x4b;
+        }
+
+        if (isZip) {
+            // Slice-based reader: avoids loading multi-GB media folders into RAM
+            const readRange = async (offset, length) => {
+                const end = Math.min(file.size, offset + length);
+                return new Uint8Array(await file.slice(offset, end).arrayBuffer());
+            };
+            const parts = await extractTargetsFromZipReader(file.size, readRange);
+            const posts = mergeParsedParts(parts);
+            return { entryName: parts.map((p) => p.entryName).join(', '), posts };
+        }
+
+        const text = await file.text();
+        return { entryName: file.name || 'tweets.js', posts: parseArchiveText(text) };
     }
 
     function filterArchivePosts(posts, criteria = {}, protectedSet = new Set()) {

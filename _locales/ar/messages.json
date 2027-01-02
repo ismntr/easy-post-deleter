@@ -1,0 +1,10 @@
+{
+    "extName": {
+        "message": "Easy Post Deleter",
+        "description": "Extension display name."
+    },
+    "extDescription": {
+        "message": "احمِ منشوراتك المهمة واحذف منشوراتك بأمان دفعة واحدة. محلي 100%، بلا تتبع، 10 لغات.",
+        "description": "Extension short description (max 132 chars)."
+    }
+}

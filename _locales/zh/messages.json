@@ -1,0 +1,10 @@
+{
+    "extName": {
+        "message": "Easy Post Deleter",
+        "description": "Extension display name."
+    },
+    "extDescription": {
+        "message": "保护重要帖子并安全批量删除自己的帖子。100% 本地运行，零追踪，支持 10 种语言。",
+        "description": "Extension short description (max 132 chars)."
+    }
+}

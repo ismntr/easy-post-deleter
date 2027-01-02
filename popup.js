@@ -2,7 +2,8 @@
     const DEFAULT_SETTINGS = {
         minDelaySec: 4.5,
         maxDelaySec: 7.5,
-        cooldownBatch: 40
+        cooldownBatch: 40,
+        autoBackup: 'off'
     };
 
     const STATUS_ID_REGEX = /\/(?:status|statuses|post)\/(\d+)/i;
@@ -15,9 +16,13 @@
         etdSelectedIds: [],
         etdBulkJob: null,
         etdLanguage: 'auto',
+        etdActionMode: 'delete',
         etdStats: { totalDeleted: 0, dailyDeleted: {}, recentHistory: [], lastDeletedAt: null },
         etdSettings: { ...DEFAULT_SETTINGS }
     };
+
+    let archivePosts = [];
+    let archiveReadyPosts = [];
 
     let clearArmed = false;
     let resetStatsArmed = false;
@@ -33,7 +38,8 @@
         const min = Math.max(3, Math.min(20, Number(raw?.minDelaySec) || DEFAULT_SETTINGS.minDelaySec));
         const max = Math.max(min + 1, Math.min(30, Number(raw?.maxDelaySec) || DEFAULT_SETTINGS.maxDelaySec));
         const batch = Math.max(10, Math.min(50, Math.round(Number(raw?.cooldownBatch) || DEFAULT_SETTINGS.cooldownBatch)));
-        return { minDelaySec: min, maxDelaySec: max, cooldownBatch: batch };
+        const autoBackup = ['off', 'json', 'csv'].includes(raw?.autoBackup) ? raw.autoBackup : 'off';
+        return { minDelaySec: min, maxDelaySec: max, cooldownBatch: batch, autoBackup };
     }
 
     function getDayKey(dateObj) {
@@ -382,13 +388,74 @@
             queueBtn.disabled = store.etdSelectedIds.length === 0;
         }
 
+        const modeSel = document.getElementById('setting-mode');
+        if (modeSel) modeSel.value = store.etdActionMode || 'delete';
+
+        const backupSel = document.getElementById('setting-backup');
+        if (backupSel) backupSel.value = cfg.autoBackup || 'off';
+
         renderLanguageSelect();
+    }
+
+    function renderArchiveFilters() {
+        const card = document.getElementById('archive-filters-card');
+        if (!card || !window.ETDArchive) return;
+        card.classList.toggle('hidden', archivePosts.length === 0);
+        if (archivePosts.length === 0) return;
+
+        const criteria = {
+            afterDate: document.getElementById('filter-after')?.value || '',
+            beforeDate: document.getElementById('filter-before')?.value || '',
+            keyword: document.getElementById('filter-keyword')?.value || '',
+            maxLikes: document.getElementById('filter-max-likes')?.value ?? '',
+            type: document.getElementById('filter-type')?.value || 'all',
+            media: document.getElementById('filter-media')?.value || 'all'
+        };
+
+        const protectedSet = new Set(store.etdProtectedIds);
+        const { matched, ready, protectedSkipped } = window.ETDArchive.filterArchivePosts(archivePosts, criteria, protectedSet);
+        archiveReadyPosts = ready;
+
+        const summary = document.getElementById('dry-run-summary');
+        if (summary) {
+            summary.textContent = t('popup.dryRunSummary', [matched.length, protectedSkipped, ready.length]);
+        }
+
+        const list = document.getElementById('archive-preview-list');
+        if (list) {
+            list.innerHTML = '';
+            for (const post of ready.slice(0, 5)) {
+                const li = document.createElement('li');
+                const a = document.createElement('a');
+                a.className = 'recent-id';
+                a.href = `https://x.com/i/status/${post.id}`;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.textContent = post.text ? post.text.slice(0, 38) + (post.text.length > 38 ? '…' : '') : `status/${post.id}`;
+                a.title = post.text || post.id;
+
+                const meta = document.createElement('span');
+                meta.className = 'recent-time';
+                meta.textContent = formatShortDate(post.createdAt);
+                li.append(a, meta);
+                list.appendChild(li);
+            }
+        }
+
+        const queueBtn = document.getElementById('archive-queue-btn');
+        if (queueBtn) {
+            queueBtn.textContent = t('popup.queueMatchedBtn', [ready.length]);
+            queueBtn.disabled = ready.length === 0;
+        }
+        const expBtn = document.getElementById('archive-export-btn');
+        if (expBtn) expBtn.disabled = ready.length === 0;
     }
 
     function renderAll() {
         applyI18n();
         renderStats();
         renderProtectedTable();
+        renderArchiveFilters();
         renderSettings();
     }
 
@@ -591,6 +658,128 @@
             saveSettings({ ...DEFAULT_SETTINGS });
         });
 
+        // Archive file & smart filters
+        const archiveInput = document.getElementById('archive-file-input');
+        const archiveStatus = document.getElementById('archive-status');
+        document.getElementById('archive-pick-btn')?.addEventListener('click', () => {
+            archiveInput?.click();
+        });
+        archiveInput?.addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            if (!file || !window.ETDArchive) return;
+            try {
+                const { posts } = await window.ETDArchive.parseArchiveFile(file);
+                archivePosts = posts;
+                if (archiveStatus) {
+                    archiveStatus.classList.remove('error');
+                    archiveStatus.textContent = t('popup.archiveLoaded', [posts.length]);
+                }
+                renderArchiveFilters();
+            } catch {
+                archivePosts = [];
+                archiveReadyPosts = [];
+                if (archiveStatus) {
+                    archiveStatus.classList.add('error');
+                    archiveStatus.textContent = t('popup.archiveError');
+                }
+                renderArchiveFilters();
+            } finally {
+                e.target.value = '';
+            }
+        });
+
+        ['filter-after', 'filter-before', 'filter-keyword', 'filter-max-likes', 'filter-type', 'filter-media'].forEach((id) => {
+            const el = document.getElementById(id);
+            el?.addEventListener('input', renderArchiveFilters);
+            el?.addEventListener('change', renderArchiveFilters);
+        });
+
+        document.getElementById('archive-export-btn')?.addEventListener('click', () => {
+            if (!window.ETDArchive || archiveReadyPosts.length === 0) return;
+            const csv = window.ETDArchive.exportPostsToCsv(archiveReadyPosts);
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'easy-post-deleter-filtered.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        document.getElementById('archive-queue-btn')?.addEventListener('click', () => {
+            if (archiveReadyPosts.length === 0) return;
+            const nextSet = new Set(store.etdSelectedIds);
+            const protectedSet = new Set(store.etdProtectedIds);
+            let added = 0;
+            for (const p of archiveReadyPosts) {
+                if (!protectedSet.has(p.id) && !nextSet.has(p.id)) {
+                    nextSet.add(p.id);
+                    added += 1;
+                }
+            }
+            chrome.storage.local.set({ etdSelectedIds: Array.from(nextSet) });
+            const fb = document.getElementById('archive-feedback');
+            if (fb) {
+                fb.textContent = t('popup.queuedDone', [added]);
+                fb.classList.remove('hidden', 'error');
+                setTimeout(() => fb.classList.add('hidden'), 2200);
+            }
+        });
+
+        // Action mode & auto-backup selectors
+        document.getElementById('setting-mode')?.addEventListener('change', (e) => {
+            const mode = ['delete', 'unrepost', 'unlike'].includes(e.target.value) ? e.target.value : 'delete';
+            store.etdActionMode = mode;
+            chrome.storage.local.set({ etdActionMode: mode });
+        });
+        document.getElementById('setting-backup')?.addEventListener('change', (e) => {
+            saveSettings({ autoBackup: e.target.value });
+        });
+
+        // Diagnostics copy button (zero personal data)
+        document.getElementById('copy-diag-btn')?.addEventListener('click', async () => {
+            const baseInfo = {
+                extensionVersion: chrome.runtime.getManifest?.().version || '1.2.0',
+                browser: navigator.userAgent.match(/(Chrome|Edg|Brave|OPR)\/[\d.]+/)?.[0] || 'Chromium',
+                language: window.ETDi18n ? window.ETDi18n.getActiveLanguage() : 'en',
+                actionMode: store.etdActionMode,
+                protectedCount: store.etdProtectedIds.length,
+                queuedCount: store.etdSelectedIds.length
+            };
+            let tabDiag = null;
+            try {
+                const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+                const tabId = tabs?.[0]?.id;
+                if (tabId) {
+                    tabDiag = await chrome.tabs.sendMessage(tabId, { type: 'ETD_GET_DIAGNOSTICS' });
+                }
+            } catch {
+                tabDiag = null;
+            }
+            const report = [
+                '### Easy Post Deleter Diagnostic Report',
+                '```json',
+                JSON.stringify({ ...baseInfo, page: tabDiag || 'not_on_x_tab' }, null, 2),
+                '```'
+            ].join('\n');
+            try {
+                await navigator.clipboard.writeText(report);
+            } catch {
+                const ta = document.createElement('textarea');
+                ta.value = report;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+            }
+            const fb = document.getElementById('diag-feedback');
+            if (fb) {
+                fb.textContent = t('popup.diagCopied');
+                fb.classList.remove('hidden', 'error');
+                setTimeout(() => fb.classList.add('hidden'), 2000);
+            }
+        });
+
         // Queue & stats maintenance
         document.getElementById('clear-queue-btn')?.addEventListener('click', () => {
             chrome.storage.local.set({ etdSelectedIds: [] });
@@ -626,6 +815,7 @@
         if (Array.isArray(res.etdSelectedIds)) store.etdSelectedIds = res.etdSelectedIds;
         store.etdBulkJob = res.etdBulkJob && res.etdBulkJob.active ? res.etdBulkJob : null;
         if (typeof res.etdLanguage === 'string') store.etdLanguage = res.etdLanguage;
+        if (['delete', 'unrepost', 'unlike'].includes(res.etdActionMode)) store.etdActionMode = res.etdActionMode;
         if (res.etdStats && typeof res.etdStats === 'object') store.etdStats = res.etdStats;
         store.etdSettings = normalizeSettings(res.etdSettings);
     }
@@ -651,6 +841,7 @@
             'etdSelectedIds',
             'etdBulkJob',
             'etdLanguage',
+            'etdActionMode',
             'etdStats',
             'etdSettings'
         ],

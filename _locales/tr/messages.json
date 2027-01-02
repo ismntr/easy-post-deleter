@@ -1,0 +1,10 @@
+{
+    "extName": {
+        "message": "Easy Post Deleter",
+        "description": "Extension display name."
+    },
+    "extDescription": {
+        "message": "Önemli gönderileri kilitle, kendi gönderilerini güvenle toplu sil. %100 yerel, sıfır takip, 10 dil desteği.",
+        "description": "Extension short description (max 132 chars)."
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "extName": {
+        "message": "Easy Post Deleter",
+        "description": "Extension display name."
+    },
+    "extDescription": {
+        "message": "大切な投稿を保護し、自分の投稿を安全に一括削除。100%ローカル、追跡なし、10言語対応。",
+        "description": "Extension short description (max 132 chars)."
+    }
+}

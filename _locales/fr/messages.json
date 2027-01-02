@@ -1,0 +1,10 @@
+{
+    "extName": {
+        "message": "Easy Post Deleter",
+        "description": "Extension display name."
+    },
+    "extDescription": {
+        "message": "Protégez vos publications et supprimez-les par lots en toute sécurité. 100 % local, sans suivi, 10 langues.",
+        "description": "Extension short description (max 132 chars)."
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "extName": {
+        "message": "Easy Post Deleter",
+        "description": "Extension display name."
+    },
+    "extDescription": {
+        "message": "Schütze wichtige Beiträge und lösche eigene Beiträge sicher im Stapel. 100 % lokal, kein Tracking, 10 Sprachen.",
+        "description": "Extension short description (max 132 chars)."
+    }
+}

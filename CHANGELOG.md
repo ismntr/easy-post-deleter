@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2027-01-02
+
+### Added
+- **Local X Archive import (`.zip` / `tweets.js`)** via zero-dependency `archive.js` using native `DecompressionStream` (`deflate-raw`).
+- **Smart filters & Dry-Run preview** in popup (date range, keyword, max likes, post type, media filter, CSV export, and queue integration).
+- **Multi-mode actions:** Delete Posts, Undo Reposts, and Remove Likes (`etdActionMode`).
+- **Pre-deletion local backup:** optional automatic JSON/CSV backup before bulk runs + manual backup button in the floating panel.
+- **Range selection & keyboard shortcuts:** `Shift+Click` range select, `L` protect open post, `Ctrl/Cmd+Shift+A` select visible unprotected posts, `Esc` close menu.
+- **Auto X theme adaptation** (Light / Dim / Lights Out) via CSS variables.
+- **Self-diagnostics:** privacy-safe Copy Diagnostic Report button in Settings + updated bug report template.
+- **Chrome Web Store readiness:** removed redundant `host_permissions`, added `_locales/` generator for 10 languages (`<= 132` chars), `scripts/build-zip.js`, `scripts/validate.js`, `store/listing.md`, store screenshots, and GitHub Actions CI/CD.
+- **SEO & bilingual static site:** `canonical`, `hreflang` (`tr`/`en`), Open Graph, `SoftwareApplication` + `FAQPage` JSON-LD, `docs/en/index.html`, `docs/privacy.html`, `docs/sitemap.xml`, `docs/robots.txt`, and `docs/og-preview.png`.
+
+### Changed
+- Scoped `MutationObserver` to `primaryColumn`/`main` with `WeakSet`/`WeakMap` caches and `requestIdleCallback` scheduling.
+
 ## [1.0.0] - 2026-12-27
 
 ### Added

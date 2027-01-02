@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ismntr.github.io/easy-post-deleter/sitemap.xml

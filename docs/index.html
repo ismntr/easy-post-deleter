@@ -3,8 +3,51 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Easy Post Deleter</title>
-    <meta name="description" content="Unofficial open-source browser extension for personal post management, per-post protection, and rate-limit-safe bulk deletion on X.">
+    <title>Easy Post Deleter — X Gönderilerini Güvenle Koru ve Toplu Sil</title>
+    <meta name="description" content="Önemli X gönderilerini kilitle, kendi gönderilerini hız limitine uygun toplu sil. %100 yerel, sıfır takip, 10 dil, açık kaynak.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://ismntr.github.io/easy-post-deleter/">
+    <link rel="alternate" hreflang="tr" href="https://ismntr.github.io/easy-post-deleter/">
+    <link rel="alternate" hreflang="en" href="https://ismntr.github.io/easy-post-deleter/en/">
+    <link rel="alternate" hreflang="x-default" href="https://ismntr.github.io/easy-post-deleter/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="tr_TR">
+    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:title" content="Easy Post Deleter — Güvenli Yerel Toplu Gönderi Temizleyici">
+    <meta property="og:description" content="Önemli gönderilerini kilitle, kendi gönderilerini %100 yerel ve hız limiti dostu şekilde toplu sil. Ücretsiz, açık kaynak, 10 dil.">
+    <meta property="og:url" content="https://ismntr.github.io/easy-post-deleter/">
+    <meta property="og:image" content="https://ismntr.github.io/easy-post-deleter/og-preview.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Easy Post Deleter — Güvenli Yerel Toplu Gönderi Temizleyici">
+    <meta name="twitter:description" content="Önemli gönderilerini kilitle, kendi gönderilerini %100 yerel ve hız limiti dostu şekilde toplu sil.">
+    <meta name="twitter:image" content="https://ismntr.github.io/easy-post-deleter/og-preview.png">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Easy Post Deleter",
+      "operatingSystem": "Chrome, Edge, Brave, Opera, Arc, Vivaldi",
+      "applicationCategory": "BrowserExtension",
+      "softwareVersion": "1.2.0",
+      "inLanguage": ["tr", "en", "es", "fr", "de", "pt", "ru", "ar", "ja", "zh"],
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "url": "https://ismntr.github.io/easy-post-deleter/",
+      "downloadUrl": "https://github.com/ismntr/easy-post-deleter/releases/latest",
+      "license": "https://opensource.org/licenses/MIT",
+      "description": "Free open-source browser extension for protecting important posts and safely bulk deleting your own posts locally with zero tracking."
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Verilerimi veya şifremi toplar mı?", "acceptedAnswer": { "@type": "Answer", "text": "Hayır. Hiçbir sunucuya veri gitmez; tüm ayarlar yalnızca chrome.storage.local alanında saklanır." } },
+        { "@type": "Question", "name": "Silinen gönderiler geri alınabilir mi?", "acceptedAnswer": { "@type": "Answer", "text": "Hayır. X silmeleri kalıcıdır. Toplu silmeden önce önemli gönderileri kilitleyin ve yerel yedek alın." } },
+        { "@type": "Question", "name": "chrome://extensions neden tıklanmıyor?", "acceptedAnswer": { "@type": "Answer", "text": "Tarayıcılar güvenlik nedeniyle iç ayar linklerini engeller. Kopyala ile yeni sekmeye yapıştırın." } }
+      ]
+    }
+    </script>
     <style>
         :root {
             --canvas: #f5f8fa;
@@ -1194,6 +1237,11 @@
                             <span id="demo-status" class="demo-status">Hazır</span>
                             <span id="demo-lang-pill" class="lang-pill">TR</span>
                         </div>
+                        <div class="demo-filter-row" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;">
+                            <button type="button" class="url-tab active" data-demo-filter="all" data-i18n="demo.filterAll">Tümü</button>
+                            <button type="button" class="url-tab" data-demo-filter="old" data-i18n="demo.filterOld">1+ gün</button>
+                            <span id="demo-dry-run" style="margin-left:auto;color:#3b94d9;font-weight:700;"></span>
+                        </div>
 
                         <div id="demo-progress-wrap" class="demo-progress-wrap hidden">
                             <div class="demo-step-bar">
@@ -1406,6 +1454,7 @@ status.cooldown=Mola {0} ({1}/{2})</code></pre>
                     </p>
                     <div class="legal-links">
                         <a href="https://github.com/ismntr/easy-post-deleter/blob/main/DISCLAIMER.md" target="_blank" rel="noopener noreferrer">DISCLAIMER.md</a>
+                        <a href="./privacy.html">Privacy Policy</a>
                         <a href="https://github.com/ismntr/easy-post-deleter/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">PRIVACY.md</a>
                         <a href="https://github.com/ismntr/easy-post-deleter/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">CONTRIBUTING.md</a>
                         <a href="https://github.com/ismntr/easy-post-deleter/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
@@ -1461,6 +1510,9 @@ status.cooldown=Mola {0} ({1}/{2})</code></pre>
                     'demo.done': 'Tamamlandı: {0} silindi',
                     'demo.stopped': 'Durduruldu',
                     'demo.stop': 'Durdur',
+                    'demo.filterAll': 'Tümü',
+                    'demo.filterOld': '1+ gün',
+                    'demo.dryRun': 'Ön izleme: {0} hazır · {1} korumalı',
                     'demo.empty': 'Örnek gönderiler silindi. "Sıfırla" ile tekrar deneyin.',
                     'demo.post1': 'Bu gönderi kilitli — silme ve seçim butonları otomatik olarak kapalı.',
                     'demo.post2': 'Eski bir deneme gönderisi — işaretleyip toplu silebilirsiniz.',
@@ -1540,6 +1592,9 @@ status.cooldown=Mola {0} ({1}/{2})</code></pre>
                     'demo.done': 'Done: {0} deleted',
                     'demo.stopped': 'Stopped',
                     'demo.stop': 'Stop',
+                    'demo.filterAll': 'All',
+                    'demo.filterOld': '1d+ old',
+                    'demo.dryRun': 'Dry-Run: {0} ready · {1} protected',
                     'demo.empty': 'Sample posts deleted. Click "Reset" to try again.',
                     'demo.post1': 'This post is locked — select and delete stay automatically disabled.',
                     'demo.post2': 'An old test post — check the box to bulk delete it.',
@@ -1598,6 +1653,7 @@ status.cooldown=Mola {0} ({1}/{2})</code></pre>
             let demoAccepted = false;
             let demoBusy = false;
             let demoCancel = false;
+            let demoFilter = 'all';
             let demoPosts = [];
 
             function t(key, params = []) {
@@ -1653,7 +1709,13 @@ status.cooldown=Mola {0} ({1}/{2})</code></pre>
                     empty.textContent = t('demo.empty');
                     feed.appendChild(empty);
                 } else {
-                    for (const post of demoPosts) {
+                    const visiblePosts = demoFilter === 'old' ? demoPosts.filter((p) => p.time !== '2h') : demoPosts;
+                    const readyCount = visiblePosts.filter((p) => !p.protected).length;
+                    const protCount = visiblePosts.filter((p) => p.protected).length;
+                    const dryEl = document.getElementById('demo-dry-run');
+                    if (dryEl) dryEl.textContent = t('demo.dryRun', [readyCount, protCount]);
+
+                    for (const post of visiblePosts) {
                         const card = document.createElement('article');
                         card.className = 'demo-post';
                         if (post.protected) card.classList.add('is-protected');
@@ -1823,10 +1885,31 @@ status.cooldown=Mola {0} ({1}/{2})</code></pre>
             }
 
             function initEvents() {
+                const filterBtns = document.querySelectorAll('[data-demo-filter]');
+                filterBtns.forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        filterBtns.forEach((b) => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        demoFilter = btn.getAttribute('data-demo-filter') || 'all';
+                        renderDemo();
+                    });
+                });
+
+                // Auto-detect Chromium browser for the URL helper
+                const ua = navigator.userAgent || '';
+                const detectedUrl = ua.includes('Edg/')
+                    ? 'edge://extensions'
+                    : ua.includes('OPR/')
+                        ? 'opera://extensions'
+                        : navigator.brave
+                            ? 'brave://extensions'
+                            : 'chrome://extensions';
+                const detectedTab = Array.from(tabs).find((tEl) => tEl.getAttribute('data-url') === detectedUrl);
+                if (detectedTab) detectedTab.click();
+
                 document.getElementById('lang-toggle')?.addEventListener('click', () => {
-                    lang = lang === 'tr' ? 'en' : 'tr';
-                    localStorage.setItem('etdDocsLang', lang);
-                    applyPageLanguage();
+                    localStorage.setItem('etdDocsLang', 'en');
+                    window.location.href = './en/';
                 });
 
                 document.getElementById('demo-accept-btn')?.addEventListener('click', () => {

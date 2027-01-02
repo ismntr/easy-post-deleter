@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Easy Post Deleter — Protect & Bulk Delete X Posts Safely</title>
+    <meta name="description" content="Lock important posts and safely bulk delete your own X posts locally. Zero tracking, 10 languages, open source.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://ismntr.github.io/easy-post-deleter/en/">
+    <link rel="alternate" hreflang="tr" href="https://ismntr.github.io/easy-post-deleter/">
+    <link rel="alternate" hreflang="en" href="https://ismntr.github.io/easy-post-deleter/en/">
+    <link rel="alternate" hreflang="x-default" href="https://ismntr.github.io/easy-post-deleter/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:title" content="Easy Post Deleter — Safe Local Bulk Post Cleaner">
+    <meta property="og:description" content="Lock posts you want to keep and bulk delete safely with zero external servers. Free, open source, 10 languages.">
+    <meta property="og:url" content="https://ismntr.github.io/easy-post-deleter/en/">
+    <meta property="og:image" content="https://ismntr.github.io/easy-post-deleter/og-preview.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Easy Post Deleter — Safe Local Bulk Post Cleaner">
+    <meta name="twitter:description" content="Lock posts you want to keep and bulk delete safely with zero external servers.">
+    <meta name="twitter:image" content="https://ismntr.github.io/easy-post-deleter/og-preview.png">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Easy Post Deleter",
+      "operatingSystem": "Chrome, Edge, Brave, Opera, Arc, Vivaldi",
+      "applicationCategory": "BrowserExtension",
+      "softwareVersion": "1.2.0",
+      "inLanguage": ["tr", "en", "es", "fr", "de", "pt", "ru", "ar", "ja", "zh"],
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "url": "https://ismntr.github.io/easy-post-deleter/",
+      "downloadUrl": "https://github.com/ismntr/easy-post-deleter/releases/latest",
+      "license": "https://opensource.org/licenses/MIT",
+      "description": "Free open-source browser extension for protecting important posts and safely bulk deleting your own posts locally with zero tracking."
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Verilerimi veya şifremi toplar mı?", "acceptedAnswer": { "@type": "Answer", "text": "Hayır. Hiçbir sunucuya veri gitmez; tüm ayarlar yalnızca chrome.storage.local alanında saklanır." } },
+        { "@type": "Question", "name": "Silinen gönderiler geri alınabilir mi?", "acceptedAnswer": { "@type": "Answer", "text": "Hayır. X silmeleri kalıcıdır. Toplu silmeden önce önemli gönderileri kilitleyin ve yerel yedek alın." } },
+        { "@type": "Question", "name": "chrome://extensions neden tıklanmıyor?", "acceptedAnswer": { "@type": "Answer", "text": "Tarayıcılar güvenlik nedeniyle iç ayar linklerini engeller. Kopyala ile yeni sekmeye yapıştırın." } }
+      ]
+    }
+    </script>
+    <style>
+        :root {
+            --canvas: #f5f8fa;
+            --card: #ffffff;
+            --border: #e1e8ed;
+            --tint: #e8f5fd;
+            --tint-border: #c6e7fb;
+            --sky: #55acee;
+            --sky-dark: #3b94d9;
+            --text: #292f33;
+            --muted: #66757f;
+            --subtle: #8899a6;
+            --crimson: #e0245e;
+            --crimson-soft: #fde8ef;
+            --amber: #d97706;
+            --amber-soft: #fef3c7;
+            --amber-border: #f59e0b;
+            --emerald: #17bf63;
+            --emerald-soft: #e6f9ef;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            background: var(--canvas);
+            color: var(--text);
+            font-family: "Helvetica Neue", Helvetica, Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 15px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a {
+            color: var(--sky);
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Sticky White Navbar */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-inner {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text);
+            white-space: nowrap;
+        }
+
+        .brand:hover {
+            text-decoration: none;
+        }
+
+        .brand-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 7px;
+            background: linear-gradient(to bottom, #55acee 0%, #3b94d9 100%);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 1px 2px rgba(59, 148, 217, 0.3);
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+            height: 100%;
+        }
+
+        .nav-link {
+            display: inline-flex;
+            align-items: center;
+            height: 100%;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--muted);
+            border-bottom: 3px solid transparent;
+            transition: color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            color: var(--sky);
+            border-bottom-color: var(--sky);
+            text-decoration: none;
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .lang-btn {
+            height: 32px;
+            padding: 0 10px;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            background: var(--card);
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .lang-btn:hover {
+            border-color: var(--sky);
+            color: var(--sky);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border-radius: 5px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn:hover {
+            text-decoration: none;
+        }
+
+        .btn-sm {
+            height: 32px;
+            padding: 0 13px;
+            font-size: 13px;
+        }
+
+        .btn-lg {
+            height: 46px;
+            padding: 0 22px;
+            font-size: 15px;
+        }
+
+        .btn-xs {
+            height: 28px;
+            padding: 0 11px;
+            font-size: 12px;
+        }
+
+        .btn-sky {
+            background: linear-gradient(to bottom, #55acee 0%, #3b94d9 100%);
+            border: 1px solid var(--sky-dark);
+            color: #fff;
+            text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.12);
+        }
+
+        .btn-sky:hover {
+            background: linear-gradient(to bottom, #4ea3e5 0%, #3088cc 100%);
+            color: #fff;
+        }
+
+        .btn-outline {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--muted);
+        }
+
+        .btn-outline:hover {
+            background: var(--canvas);
+            border-color: #ccd6dd;
+            color: var(--text);
+        }
+
+        .btn-danger {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 28px;
+            padding: 0 11px;
+            border: 1px solid var(--crimson);
+            border-radius: 4px;
+            background: var(--crimson);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #c81e53;
+        }
+
+        .btn-danger.stopping {
+            border-color: var(--amber);
+            background: var(--amber);
+        }
+
+        .btn-danger:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-amber {
+            flex-shrink: 0;
+            height: 26px;
+            padding: 0 11px;
+            border: 1px solid var(--amber);
+            border-radius: 4px;
+            background: var(--amber);
+            color: #fff;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-amber:hover {
+            background: #b45309;
+        }
+
+        .link-btn {
+            border: none;
+            background: transparent;
+            color: var(--sky);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 2px 4px;
+        }
+
+        .link-btn:hover {
+            text-decoration: underline;
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 54px 0 56px;
+            background:
+                radial-gradient(640px circle at 12% 10%, rgba(85, 172, 238, 0.16), transparent 62%),
+                radial-gradient(540px circle at 88% 20%, rgba(232, 245, 253, 0.9), transparent 60%),
+                var(--canvas);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1.02fr 0.98fr;
+            gap: 40px;
+            align-items: center;
+        }
+
+        .pill-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #92400e;
+            background: var(--amber-soft);
+            border: 1px solid #fcd34d;
+            margin-bottom: 16px;
+        }
+
+        .hero h1 {
+            margin: 0 0 14px;
+            font-size: clamp(30px, 4.2vw, 44px);
+            line-height: 1.14;
+            letter-spacing: -0.02em;
+            color: var(--text);
+        }
+
+        .hero-subtitle {
+            margin: 0 0 24px;
+            font-size: 16.5px;
+            color: var(--muted);
+            max-width: 510px;
+        }
+
+        .hero-cta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 22px;
+        }
+
+        .trust-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .trust-chip {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--muted);
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 4px 11px;
+        }
+
+        /* Classic Light Live Demo Card (Preserved!) */
+        .demo-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 10px 28px rgba(41, 47, 51, 0.08);
+        }
+
+        .compose-box {
+            background: var(--tint);
+            border-bottom: 1px solid var(--tint-border);
+            padding: 12px 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .compose-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .compose-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .demo-disclaimer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 10px;
+            background: var(--amber-soft);
+            border: 1px solid var(--amber-border);
+            border-radius: 4px;
+            font-size: 11.5px;
+            color: #78350f;
+        }
+
+        .demo-disclaimer p {
+            margin: 0;
+        }
+
+        .demo-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--card);
+            border: 1px solid var(--tint-border);
+            border-radius: 4px;
+            padding: 6px 10px;
+        }
+
+        .demo-status {
+            flex: 1;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .lang-pill {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--muted);
+            background: var(--canvas);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 2px 6px;
+        }
+
+        .demo-progress-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .demo-step-bar {
+            height: 6px;
+            background: #d9eaf7;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .demo-step-fill {
+            width: 0%;
+            height: 100%;
+            background: var(--crimson);
+            transition: width 0.08s linear;
+        }
+
+        .demo-overall-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .demo-overall-bar {
+            flex: 1;
+            height: 3px;
+            background: #d9eaf7;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .demo-overall-fill {
+            width: 0%;
+            height: 100%;
+            background: var(--emerald);
+            transition: width 0.25s ease;
+        }
+
+        .demo-progress-meta {
+            font-size: 10.5px;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .demo-post {
+            display: flex;
+            gap: 10px;
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border);
+            background: var(--card);
+            transition: background 0.12s ease;
+        }
+
+        .demo-post:last-child {
+            border-bottom: none;
+        }
+
+        .demo-post:hover {
+            background: var(--canvas);
+        }
+
+        .demo-post.is-protected {
+            background: #fffbeb;
+        }
+
+        .demo-post.is-selected {
+            background: #fff5f8;
+        }
+
+        .demo-avatar {
+            width: 46px;
+            height: 46px;
+            border-radius: 5px;
+            color: #fff;
+            font-size: 18px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .demo-post-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .demo-post-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 3px;
+        }
+
+        .demo-author {
+            display: flex;
+            align-items: baseline;
+            gap: 5px;
+            min-width: 0;
+        }
+
+        .demo-author-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .demo-author-handle {
+            font-size: 12.5px;
+            color: var(--subtle);
+        }
+
+        .demo-card-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .demo-icon-btn {
+            width: 26px;
+            height: 26px;
+            border: none;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--subtle);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .demo-icon-btn:hover:not(:disabled) {
+            background: var(--border);
+            color: var(--text);
+        }
+
+        .demo-icon-btn.selected {
+            color: var(--crimson);
+            background: var(--crimson-soft);
+        }
+
+        .demo-icon-btn.protected {
+            color: var(--amber);
+            background: var(--amber-soft);
+        }
+
+        .demo-icon-btn.del {
+            color: var(--crimson);
+        }
+
+        .demo-icon-btn.del:hover:not(:disabled) {
+            background: var(--crimson-soft);
+        }
+
+        .demo-icon-btn:disabled {
+            opacity: 0.28;
+            cursor: not-allowed;
+        }
+
+        .demo-post-text {
+            margin: 0 0 6px;
+            font-size: 13.5px;
+            color: var(--text);
+        }
+
+        .demo-post-meta {
+            display: flex;
+            gap: 22px;
+            font-size: 12px;
+            color: var(--subtle);
+        }
+
+        .demo-empty {
+            padding: 40px 20px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13.5px;
+        }
+
+        /* Sections */
+        .section {
+            padding: 64px 0;
+        }
+
+        .section-white {
+            background: var(--card);
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-head {
+            text-align: center;
+            max-width: 600px;
+            margin: 0 auto 32px;
+        }
+
+        .section-eyebrow {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: var(--sky-dark);
+            margin-bottom: 6px;
+        }
+
+        .section-head h2 {
+            margin: 0 0 6px;
+            font-size: clamp(24px, 3vw, 32px);
+            letter-spacing: -0.02em;
+            color: var(--text);
+        }
+
+        .section-head p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        /* Browser URL Copy Helper */
+        .url-helper {
+            max-width: 680px;
+            margin: 0 auto 28px;
+            padding: 14px 16px;
+            background: var(--tint);
+            border: 1px solid var(--tint-border);
+            border-radius: 8px;
+        }
+
+        .url-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .url-tab {
+            padding: 5px 11px;
+            border: 1px solid var(--tint-border);
+            border-radius: 4px;
+            background: var(--card);
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .url-tab.active {
+            background: var(--sky);
+            border-color: var(--sky-dark);
+            color: #fff;
+        }
+
+        .url-copy-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 10px 8px 12px;
+            background: var(--card);
+            border: 1px solid var(--tint-border);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: border-color 0.15s ease;
+        }
+
+        .url-copy-row:hover {
+            border-color: var(--sky);
+        }
+
+        .url-copy-row code {
+            font-size: 14px;
+            color: var(--text);
+        }
+
+        .url-hint {
+            margin: 8px 0 0;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        /* 2x2 Install Steps */
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            max-width: 880px;
+            margin: 0 auto;
+        }
+
+        .step-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .step-top {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .step-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--sky);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .step-card h3 {
+            margin: 0;
+            font-size: 16px;
+            color: var(--text);
+        }
+
+        .step-card p {
+            margin: 0;
+            font-size: 13.5px;
+            color: var(--muted);
+        }
+
+        .mockup {
+            margin-top: auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 10px;
+            background: var(--canvas);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        .mockup-split {
+            justify-content: space-between;
+        }
+
+        .highlight-ring {
+            box-shadow: 0 0 0 2px var(--sky);
+        }
+
+        .mock-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 9px;
+            border-radius: 4px;
+            font-size: 11.5px;
+            font-weight: 600;
+            background: var(--card);
+            border: 1px solid var(--border);
+        }
+
+        .mock-chip.bad {
+            color: var(--crimson);
+            background: var(--crimson-soft);
+            border-color: #f8b4cb;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        .mock-chip.good {
+            color: #0f7a40;
+            background: var(--emerald-soft);
+            border-color: #9ae6bd;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        .mock-chip.sky {
+            color: #fff;
+            background: var(--sky);
+            border-color: var(--sky-dark);
+        }
+
+        .mock-chip.amber {
+            color: #92400e;
+            background: var(--amber-soft);
+            border-color: var(--amber-border);
+        }
+
+        .mock-addr {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 21px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11.5px;
+            cursor: pointer;
+        }
+
+        .mock-enter {
+            margin-left: auto;
+            color: var(--subtle);
+        }
+
+        .mock-toggle-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 3px 8px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 21px;
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+
+        .mock-switch {
+            width: 28px;
+            height: 15px;
+            border-radius: 999px;
+            background: var(--sky);
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 2px;
+        }
+
+        .mock-switch span {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: #fff;
+        }
+
+        /* Features & Safety Grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .feature-card {
+            background: var(--canvas);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 18px;
+        }
+
+        .feature-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 7px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .feature-icon.amber { background: var(--amber-soft); }
+        .feature-icon.crimson { background: var(--crimson-soft); }
+        .feature-icon.emerald { background: var(--emerald-soft); }
+        .feature-icon.sky { background: var(--tint); }
+
+        .feature-card h3 {
+            margin: 0 0 6px;
+            font-size: 15px;
+            color: var(--text);
+        }
+
+        .feature-card p {
+            margin: 0;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .split-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .info-card {
+            background: var(--canvas);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 18px;
+        }
+
+        .info-card h3 {
+            margin: 0 0 12px;
+            font-size: 15px;
+            color: var(--text);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .data-table td {
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            color: var(--muted);
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table td:last-child {
+            text-align: right;
+            color: var(--text);
+        }
+
+        .code-box {
+            margin: 0 0 10px;
+            padding: 10px 12px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            font-size: 12px;
+            color: var(--text);
+            overflow-x: auto;
+        }
+
+        .lang-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .lang-chips span {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 2px 7px;
+        }
+
+        /* FAQ */
+        .faq-wrap {
+            max-width: 740px;
+        }
+
+        .faq-item {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 13px 16px;
+            margin-bottom: 9px;
+        }
+
+        .faq-item summary {
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 14.5px;
+            color: var(--text);
+            list-style: none;
+        }
+
+        .faq-item summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .faq-item summary::before {
+            content: "▸ ";
+            color: var(--sky);
+        }
+
+        .faq-item[open] summary::before {
+            content: "▾ ";
+        }
+
+        .faq-item p {
+            margin: 8px 0 0 15px;
+            color: var(--muted);
+            font-size: 13.5px;
+        }
+
+        /* Legal */
+        .legal-section {
+            padding: 0 0 56px;
+        }
+
+        .legal-box {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+            padding: 20px 22px;
+        }
+
+        .legal-badge {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #92400e;
+            margin-bottom: 8px;
+        }
+
+        .legal-box p {
+            margin: 0 0 14px;
+            font-size: 13.5px;
+            color: #78350f;
+        }
+
+        .legal-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .legal-links a {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 11px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid #fcd34d;
+            color: #92400e;
+        }
+
+        .legal-links a:hover {
+            background: var(--amber-soft);
+            text-decoration: none;
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--card);
+            border-top: 1px solid var(--border);
+            padding: 20px 0;
+            color: var(--subtle);
+            font-size: 12.5px;
+        }
+
+        .footer-inner {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        /* Responsive */
+        @media (max-width: 960px) {
+            .hero-grid {
+                grid-template-columns: 1fr;
+            }
+            .features-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .split-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 680px) {
+            .nav-links {
+                display: none;
+            }
+            .steps-grid,
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+            .hero {
+                padding: 36px 0 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <header class="navbar">
+        <div class="container nav-inner">
+            <a href="#top" class="brand">
+                <span class="brand-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                        <path d="M10 11v6"/>
+                        <path d="M14 11v6"/>
+                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                    </svg>
+                </span>
+                <span>Easy Post Deleter</span>
+            </a>
+
+            <nav class="nav-links" aria-label="Primary">
+                <a href="#install" class="nav-link" data-i18n="nav.install">Kurulum</a>
+                <a href="#demo" class="nav-link active" data-i18n="nav.demo">Demo</a>
+                <a href="#safety" class="nav-link" data-i18n="nav.features">Özellikler</a>
+                <a href="#faq" class="nav-link" data-i18n="nav.faq">SSS</a>
+                <a href="#legal" class="nav-link" data-i18n="nav.legal">Yasal</a>
+            </nav>
+
+            <div class="nav-actions">
+                <button type="button" id="lang-toggle" class="lang-btn" aria-label="Switch language">EN</button>
+                <a href="https://github.com/ismntr/easy-post-deleter" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" data-i18n="nav.github">GitHub</a>
+                <a href="https://github.com/ismntr/easy-post-deleter/archive/refs/heads/main.zip" class="btn btn-sky btn-sm" data-i18n="nav.download">İndir</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="top">
+        <!-- Hero + Preserved Classic 2014–2015 Live Demo -->
+        <section class="hero" id="demo">
+            <div class="container hero-grid">
+                <div>
+                    <div class="pill-badge" data-i18n="hero.badge">
+                        Resmi olmayan • Açık kaynak • Kişisel kullanım
+                    </div>
+                    <h1 data-i18n="hero.title">
+                        X gönderilerini güvenle koru ve toplu sil.
+                    </h1>
+                    <p class="hero-subtitle" data-i18n="hero.subtitle">
+                        Saklamak istediklerini kilitle, gerisini tek tıkla veya toplu sil. %100 yerel, kodlama gerektirmez.
+                    </p>
+
+                    <div class="hero-cta">
+                        <a href="https://github.com/ismntr/easy-post-deleter/archive/refs/heads/main.zip" class="btn btn-sky btn-lg">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            <span data-i18n="hero.downloadBtn">Ücretsiz İndir (ZIP)</span>
+                        </a>
+                        <a href="#install" class="btn btn-outline btn-lg" data-i18n="hero.guideBtn">4 Adımda Kurulum</a>
+                    </div>
+
+                    <div class="trust-row">
+                        <span class="trust-chip" data-i18n="hero.trust1">100% Yerel</span>
+                        <span class="trust-chip" data-i18n="hero.trust2">Manifest V3</span>
+                        <span class="trust-chip" data-i18n="hero.trust3">10 Dil (i18n)</span>
+                        <span class="trust-chip" data-i18n="hero.trust4">MIT Lisansı</span>
+                    </div>
+                </div>
+
+                <!-- Preserved 2014–2015 Live Interactive Demo -->
+                <div class="demo-card" aria-label="Interactive Extension Demo">
+                    <div class="compose-box">
+                        <div class="compose-top">
+                            <span class="compose-title" data-i18n="demo.header">Canlı Demo — Örnek Gönderiler</span>
+                            <button type="button" id="demo-reset-btn" class="link-btn" data-i18n="demo.reset">Sıfırla</button>
+                        </div>
+
+                        <div id="demo-disclaimer" class="demo-disclaimer">
+                            <p data-i18n="demo.disclaimerText">Resmi olmayan araç, X ile bağlantılı değildir. Yalnızca kendi hesabınızda kişisel kullanım içindir. Silmeler geri alınamaz.</p>
+                            <button type="button" id="demo-accept-btn" class="btn-amber" data-i18n="demo.accept">Anladım</button>
+                        </div>
+
+                        <div class="demo-toolbar">
+                            <button type="button" id="demo-bulk-btn" class="btn-danger hidden"></button>
+                            <span id="demo-status" class="demo-status">Hazır</span>
+                            <span id="demo-lang-pill" class="lang-pill">TR</span>
+                        </div>
+                        <div class="demo-filter-row" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;">
+                            <button type="button" class="url-tab active" data-demo-filter="all" data-i18n="demo.filterAll">Tümü</button>
+                            <button type="button" class="url-tab" data-demo-filter="old" data-i18n="demo.filterOld">1+ gün</button>
+                            <span id="demo-dry-run" style="margin-left:auto;color:#3b94d9;font-weight:700;"></span>
+                        </div>
+
+                        <div id="demo-progress-wrap" class="demo-progress-wrap hidden">
+                            <div class="demo-step-bar">
+                                <div id="demo-step-fill" class="demo-step-fill"></div>
+                            </div>
+                            <div class="demo-overall-row">
+                                <div class="demo-overall-bar">
+                                    <div id="demo-overall-fill" class="demo-overall-fill"></div>
+                                </div>
+                                <span id="demo-progress-meta" class="demo-progress-meta">0/0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="demo-feed"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4-Step Visual Install Guide -->
+        <section class="section" id="install">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-eyebrow" data-i18n="install.eyebrow">KURULUM</span>
+                    <h2 data-i18n="install.title">4 adımda kur</h2>
+                    <p data-i18n="install.subtitle">Chrome, Edge, Brave, Opera, Arc, Vivaldi</p>
+                </div>
+
+                <div class="url-helper">
+                    <div class="url-tabs" role="tablist" aria-label="Browser selector">
+                        <button type="button" class="url-tab active" data-url="chrome://extensions">Chrome</button>
+                        <button type="button" class="url-tab" data-url="edge://extensions">Edge</button>
+                        <button type="button" class="url-tab" data-url="brave://extensions">Brave</button>
+                        <button type="button" class="url-tab" data-url="opera://extensions">Opera</button>
+                    </div>
+                    <div class="url-copy-row">
+                        <code id="selected-ext-url">chrome://extensions</code>
+                        <button type="button" id="copy-url-btn" class="btn btn-outline btn-xs" data-i18n="install.copyBtn">Kopyala</button>
+                    </div>
+                    <p class="url-hint" data-i18n="install.urlHint">Güvenlik nedeniyle doğrudan tıklanmaz — kopyalayıp yeni sekmeye yapıştırın.</p>
+                </div>
+
+                <div class="steps-grid">
+                    <article class="step-card">
+                        <div class="step-top">
+                            <span class="step-num">1</span>
+                            <h3 data-i18n="step1.title">İndir & Çıkar</h3>
+                        </div>
+                        <p data-i18n="step1.desc">ZIP'i indir, klasöre çıkar. Tarayıcıya klasörü seç.</p>
+                        <div class="mockup" aria-hidden="true">
+                            <span class="mock-chip bad">✕ easy-post-deleter-main.zip</span>
+                            <span class="mock-chip good">✓ easy-post-deleter-main/</span>
+                        </div>
+                    </article>
+
+                    <article class="step-card">
+                        <div class="step-top">
+                            <span class="step-num">2</span>
+                            <h3 data-i18n="step2.title">Eklentileri Aç</h3>
+                        </div>
+                        <p data-i18n="step2.desc">Adresi kopyala, yeni sekmeye yapıştır, Enter.</p>
+                        <div class="mockup" aria-hidden="true">
+                            <div class="mock-addr highlight-ring">
+                                <span>🔒</span>
+                                <span id="mock-addr-text">chrome://extensions</span>
+                                <span class="mock-enter">↵</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="step-card">
+                        <div class="step-top">
+                            <span class="step-num">3</span>
+                            <h3 data-i18n="step3.title">Geliştirici Modu → Yükle</h3>
+                        </div>
+                        <p data-i18n="step3.desc">Geliştirici modunu aç → Paketlenmemiş öğe yükle → klasörü seç.</p>
+                        <div class="mockup mockup-split" aria-hidden="true">
+                            <span class="mock-toggle-pill highlight-ring">
+                                <span data-i18n="mock.devMode">Geliştirici modu</span>
+                                <span class="mock-switch"><span></span></span>
+                            </span>
+                            <span class="mock-chip sky highlight-ring" data-i18n="mock.loadUnpacked">Paketlenmemiş öğe yükle</span>
+                        </div>
+                    </article>
+
+                    <article class="step-card">
+                        <div class="step-top">
+                            <span class="step-num">4</span>
+                            <h3 data-i18n="step4.title">X'i Yenile & Başla</h3>
+                        </div>
+                        <p data-i18n="step4.desc">x.com'u yenile (F5 / Cmd+R), paneldeki uyarıyı onayla.</p>
+                        <div class="mockup mockup-split" aria-hidden="true">
+                            <span class="mock-chip">x.com ↻</span>
+                            <span class="mock-chip amber highlight-ring" data-i18n="demo.accept">Anladım</span>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features & Safety -->
+        <section class="section section-white" id="safety">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-eyebrow" data-i18n="features.eyebrow">ÖZELLİKLER</span>
+                    <h2 data-i18n="features.title">Neler yapabilirsin?</h2>
+                </div>
+
+                <div class="features-grid">
+                    <article class="feature-card">
+                        <div class="feature-icon amber">🔒</div>
+                        <h3 data-i18n="feat1.title">Gönderi Kilidi</h3>
+                        <p data-i18n="feat1.desc">Kilitli gönderide silme ve seçim pasif olur; yerel hafızada saklanır.</p>
+                    </article>
+                    <article class="feature-card">
+                        <div class="feature-icon crimson">☑️</div>
+                        <h3 data-i18n="feat2.title">Toplu Silme</h3>
+                        <p data-i18n="feat2.desc">İşaretle, başlat; durum çubuğu doldukça sırayla siler.</p>
+                    </article>
+                    <article class="feature-card">
+                        <div class="feature-icon emerald">📊</div>
+                        <h3 data-i18n="feat3.title">İstatistik & Tablo</h3>
+                        <p data-i18n="feat3.desc">Uzantı ikonundan grafikler, korunan link tablosu ve JSON yedek.</p>
+                    </article>
+                    <article class="feature-card">
+                        <div class="feature-icon sky">🌐</div>
+                        <h3 data-i18n="feat4.title">10 Dil (i18n)</h3>
+                        <p data-i18n="feat4.desc">Düz metin .properties dosyalarıyla kod yazmadan yeni dil ekle.</p>
+                    </article>
+                </div>
+
+                <div class="split-grid">
+                    <div class="info-card">
+                        <h3 data-i18n="rate.title">Hız Limiti Güvenliği</h3>
+                        <table class="data-table">
+                            <tbody>
+                                <tr>
+                                    <td data-i18n="rate.r1">İlk silme öncesi başlangıç</td>
+                                    <td><code>2.5 sn</code></td>
+                                </tr>
+                                <tr>
+                                    <td data-i18n="rate.r2">Silmeler arası rastgele bekleme</td>
+                                    <td><code>4.5 – 7.5 sn</code></td>
+                                </tr>
+                                <tr>
+                                    <td data-i18n="rate.r3">Otomatik soğuma molası</td>
+                                    <td><code>40 / 15 dk</code></td>
+                                </tr>
+                                <tr>
+                                    <td data-i18n="rate.r4">Ardışık hatada duraklatma</td>
+                                    <td><code>3 hata</code></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="info-card">
+                        <h3 data-i18n="i18n.title">Düz Metin Çeviri (i18n/*.properties)</h3>
+                        <pre class="code-box"><code>status.ready=Hazır
+status.protected=Korumalı
+status.selected={0} seçili
+status.cooldown=Mola {0} ({1}/{2})</code></pre>
+                        <div class="lang-chips">
+                            <span>EN</span><span>TR</span><span>ES</span><span>FR</span><span>DE</span>
+                            <span>PT</span><span>RU</span><span>AR</span><span>JA</span><span>ZH</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FAQ -->
+        <section class="section" id="faq">
+            <div class="container faq-wrap">
+                <div class="section-head">
+                    <span class="section-eyebrow" data-i18n="faq.eyebrow">SSS</span>
+                    <h2 data-i18n="faq.title">Sık Sorulan Sorular</h2>
+                </div>
+
+                <details class="faq-item" open>
+                    <summary data-i18n="faq1.q">Verilerimi veya şifremi toplar mı?</summary>
+                    <p data-i18n="faq1.a">Hayır. Hiçbir sunucuya veri gitmez; tüm ayarlar yalnızca chrome.storage.local alanında saklanır.</p>
+                </details>
+                <details class="faq-item">
+                    <summary data-i18n="faq2.q">Silinen gönderiler geri alınabilir mi?</summary>
+                    <p data-i18n="faq2.a">Hayır. X silmeleri kalıcıdır. Toplu silmeden önce önemli gönderileri kilitleyin.</p>
+                </details>
+                <details class="faq-item">
+                    <summary data-i18n="faq3.q">chrome://extensions neden tıklanmıyor?</summary>
+                    <p data-i18n="faq3.a">Tarayıcılar güvenlik nedeniyle iç ayar linklerini engeller. Kopyala ile yapıştırın.</p>
+                </details>
+                <details class="faq-item">
+                    <summary data-i18n="faq4.q">Nasıl güncellerim?</summary>
+                    <p data-i18n="faq4.a">Yeni ZIP'i aynı klasöre çıkarın, eklenti kartında Yenile (↻) basın.</p>
+                </details>
+                <details class="faq-item">
+                    <summary data-i18n="faq5.q">Yeni dil nasıl eklenir?</summary>
+                    <p data-i18n="faq5.a">i18n/i18n.properties dosyasını kopyalayıp çevirin ve languages.json'a ekleyin.</p>
+                </details>
+            </div>
+        </section>
+
+        <!-- Legal Disclaimer -->
+        <section class="legal-section" id="legal">
+            <div class="container">
+                <div class="legal-box">
+                    <div class="legal-badge" data-i18n="legal.badge">⚠️ Yasal Uyarı</div>
+                    <p data-i18n="legal.body">
+                        Resmi olmayan, ücretsiz ve açık kaynaklı bir araçtır; X Corp. ile bağlantılı değildir (tüm X Corp. marka ve ad hakları ilgili hak sahibine aittir; X logosu içermez). Scraper, crawler veya bot değildir; veri toplamaz ve dış sunucuya göndermez. Yalnızca kendi hesabınızda kişisel/eğitim amaçlı kullanım içindir. X Hizmet Şartları API dışı otomasyonu kısıtlayabilir; hesap ve kalıcı silme riski tamamen kullanıcıya aittir. MIT Lisansı ile "OLDUĞU GİBİ" sunulur; hak sahibi bildirimlerinde derhal düzenleme/kaldırma yapılır.
+                    </p>
+                    <div class="legal-links">
+                        <a href="https://github.com/ismntr/easy-post-deleter/blob/main/DISCLAIMER.md" target="_blank" rel="noopener noreferrer">DISCLAIMER.md</a>
+                        <a href="../privacy.html">Privacy Policy</a>
+                        <a href="https://github.com/ismntr/easy-post-deleter/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">PRIVACY.md</a>
+                        <a href="https://github.com/ismntr/easy-post-deleter/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">CONTRIBUTING.md</a>
+                        <a href="https://github.com/ismntr/easy-post-deleter/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-inner">
+            <span>Easy Post Deleter • MIT License</span>
+            <span data-i18n="footer.note">Yalnızca kişisel ve yerel kullanım • Dış sunucu veya takip yok</span>
+        </div>
+    </footer>
+
+    <script>
+        (() => {
+            const ICONS = {
+                lock: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+                unlock: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>',
+                trash: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
+                check: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="8 12.5 11 15.5 16.5 9"/></svg>',
+                empty: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/></svg>',
+                stop: '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>'
+            };
+
+            const DICT = {
+                tr: {
+                    'nav.install': 'Kurulum',
+                    'nav.demo': 'Demo',
+                    'nav.features': 'Özellikler',
+                    'nav.faq': 'SSS',
+                    'nav.legal': 'Yasal',
+                    'nav.github': 'GitHub',
+                    'nav.download': 'İndir',
+                    'hero.badge': 'Resmi olmayan • Açık kaynak • Kişisel kullanım',
+                    'hero.title': 'X gönderilerini güvenle koru ve toplu sil.',
+                    'hero.subtitle': 'Saklamak istediklerini kilitle, gerisini tek tıkla veya toplu sil. %100 yerel, kodlama gerektirmez.',
+                    'hero.downloadBtn': 'Ücretsiz İndir (ZIP)',
+                    'hero.guideBtn': '4 Adımda Kurulum',
+                    'hero.trust1': '100% Yerel',
+                    'hero.trust2': 'Manifest V3',
+                    'hero.trust3': '10 Dil (i18n)',
+                    'hero.trust4': 'MIT Lisansı',
+                    'demo.header': 'Canlı Demo — Örnek Gönderiler',
+                    'demo.reset': 'Sıfırla',
+                    'demo.disclaimerText': 'Resmi olmayan araç, X ile bağlantılı değildir. Yalnızca kendi hesabınızda kişisel kullanım içindir. Silmeler geri alınamaz.',
+                    'demo.accept': 'Anladım',
+                    'demo.ready': 'Hazır',
+                    'demo.selected': '{0} seçili',
+                    'demo.waiting': 'Bekleniyor ({0}/{1})...',
+                    'demo.done': 'Tamamlandı: {0} silindi',
+                    'demo.stopped': 'Durduruldu',
+                    'demo.stop': 'Durdur',
+                    'demo.filterAll': 'Tümü',
+                    'demo.filterOld': '1+ gün',
+                    'demo.dryRun': 'Ön izleme: {0} hazır · {1} korumalı',
+                    'demo.empty': 'Örnek gönderiler silindi. "Sıfırla" ile tekrar deneyin.',
+                    'demo.post1': 'Bu gönderi kilitli — silme ve seçim butonları otomatik olarak kapalı.',
+                    'demo.post2': 'Eski bir deneme gönderisi — işaretleyip toplu silebilirsiniz.',
+                    'demo.post3': 'Başka bir örnek — çöp kutusuyla tek tıkla silmeyi deneyin.',
+                    'install.eyebrow': 'KURULUM',
+                    'install.title': '4 adımda kur',
+                    'install.subtitle': 'Chrome, Edge, Brave, Opera, Arc, Vivaldi',
+                    'install.copyBtn': 'Kopyala',
+                    'install.copied': 'Kopyalandı ✓',
+                    'install.urlHint': 'Güvenlik nedeniyle doğrudan tıklanmaz — kopyalayıp yeni sekmeye yapıştırın.',
+                    'step1.title': 'İndir & Çıkar',
+                    'step1.desc': 'ZIP\'i indir, klasöre çıkar. Tarayıcıya klasörü seç.',
+                    'step2.title': 'Eklentileri Aç',
+                    'step2.desc': 'Adresi kopyala, yeni sekmeye yapıştır, Enter.',
+                    'step3.title': 'Geliştirici Modu → Yükle',
+                    'step3.desc': 'Geliştirici modunu aç → Paketlenmemiş öğe yükle → klasörü seç.',
+                    'step4.title': 'X\'i Yenile & Başla',
+                    'step4.desc': 'x.com\'u yenile (F5 / Cmd+R), paneldeki uyarıyı onayla.',
+                    'mock.devMode': 'Geliştirici modu',
+                    'mock.loadUnpacked': 'Paketlenmemiş öğe yükle',
+                    'features.eyebrow': 'ÖZELLİKLER',
+                    'features.title': 'Neler yapabilirsin?',
+                    'feat1.title': 'Gönderi Kilidi',
+                    'feat1.desc': 'Kilitli gönderide silme ve seçim pasif olur; yerel hafızada saklanır.',
+                    'feat2.title': 'Toplu Silme',
+                    'feat2.desc': 'İşaretle, başlat; durum çubuğu doldukça sırayla siler.',
+                    'feat3.title': 'İstatistik & Tablo',
+                    'feat3.desc': 'Uzantı ikonundan grafikler, korunan link tablosu ve JSON yedek.',
+                    'feat4.title': '10 Dil (i18n)',
+                    'feat4.desc': 'Düz metin .properties dosyalarıyla kod yazmadan yeni dil ekle.',
+                    'rate.title': 'Hız Limiti Güvenliği',
+                    'rate.r1': 'İlk silme öncesi başlangıç',
+                    'rate.r2': 'Silmeler arası rastgele bekleme',
+                    'rate.r3': 'Otomatik soğuma molası',
+                    'rate.r4': 'Ardışık hatada duraklatma',
+                    'i18n.title': 'Düz Metin Çeviri (i18n/*.properties)',
+                    'faq.eyebrow': 'SSS',
+                    'faq.title': 'Sık Sorulan Sorular',
+                    'faq1.q': 'Verilerimi veya şifremi toplar mı?',
+                    'faq1.a': 'Hayır. Hiçbir sunucuya veri gitmez; tüm ayarlar yalnızca chrome.storage.local alanında saklanır.',
+                    'faq2.q': 'Silinen gönderiler geri alınabilir mi?',
+                    'faq2.a': 'Hayır. X silmeleri kalıcıdır. Toplu silmeden önce önemli gönderileri kilitleyin.',
+                    'faq3.q': 'chrome://extensions neden tıklanmıyor?',
+                    'faq3.a': 'Tarayıcılar güvenlik nedeniyle iç ayar linklerini engeller. Kopyala ile yapıştırın.',
+                    'faq4.q': 'Nasıl güncellerim?',
+                    'faq4.a': 'Yeni ZIP\'i aynı klasöre çıkarın, eklenti kartında Yenile (↻) basın.',
+                    'faq5.q': 'Yeni dil nasıl eklenir?',
+                    'faq5.a': 'i18n/i18n.properties dosyasını kopyalayıp çevirin ve languages.json\'a ekleyin.',
+                    'legal.badge': '⚠️ Yasal Uyarı',
+                    'legal.body': 'Resmi olmayan, ücretsiz ve açık kaynaklı bir araçtır; X Corp. ile bağlantılı değildir (tüm X Corp. marka ve ad hakları ilgili hak sahibine aittir; X logosu içermez). Scraper, crawler veya bot değildir; veri toplamaz ve dış sunucuya göndermez. Yalnızca kendi hesabınızda kişisel/eğitim amaçlı kullanım içindir. X Hizmet Şartları API dışı otomasyonu kısıtlayabilir; hesap ve kalıcı silme riski tamamen kullanıcıya aittir. MIT Lisansı ile "OLDUĞU GİBİ" sunulur; hak sahibi bildirimlerinde derhal düzenleme/kaldırma yapılır.',
+                    'footer.note': 'Yalnızca kişisel ve yerel kullanım • Dış sunucu veya takip yok'
+                },
+                en: {
+                    'nav.install': 'Install',
+                    'nav.demo': 'Demo',
+                    'nav.features': 'Features',
+                    'nav.faq': 'FAQ',
+                    'nav.legal': 'Legal',
+                    'nav.github': 'GitHub',
+                    'nav.download': 'Download',
+                    'hero.badge': 'Unofficial • Open Source • Personal Use',
+                    'hero.title': 'Protect important X posts and bulk delete safely.',
+                    'hero.subtitle': 'Lock what you want to keep, delete the rest in one click or in bulk. 100% local, no coding.',
+                    'hero.downloadBtn': 'Free Download (ZIP)',
+                    'hero.guideBtn': '4-Step Install',
+                    'hero.trust1': '100% Local',
+                    'hero.trust2': 'Manifest V3',
+                    'hero.trust3': '10 Languages (i18n)',
+                    'hero.trust4': 'MIT License',
+                    'demo.header': 'Live Demo — Sample Posts',
+                    'demo.reset': 'Reset',
+                    'demo.disclaimerText': 'Unofficial tool, not affiliated with X. Personal use on your own account only. Deletions are irreversible.',
+                    'demo.accept': 'I understand',
+                    'demo.ready': 'Ready',
+                    'demo.selected': '{0} selected',
+                    'demo.waiting': 'Waiting ({0}/{1})...',
+                    'demo.done': 'Done: {0} deleted',
+                    'demo.stopped': 'Stopped',
+                    'demo.stop': 'Stop',
+                    'demo.filterAll': 'All',
+                    'demo.filterOld': '1d+ old',
+                    'demo.dryRun': 'Dry-Run: {0} ready · {1} protected',
+                    'demo.empty': 'Sample posts deleted. Click "Reset" to try again.',
+                    'demo.post1': 'This post is locked — select and delete stay automatically disabled.',
+                    'demo.post2': 'An old test post — check the box to bulk delete it.',
+                    'demo.post3': 'Another sample — try deleting in one click with the trash icon.',
+                    'install.eyebrow': 'INSTALL',
+                    'install.title': 'Set up in 4 steps',
+                    'install.subtitle': 'Chrome, Edge, Brave, Opera, Arc, Vivaldi',
+                    'install.copyBtn': 'Copy',
+                    'install.copied': 'Copied ✓',
+                    'install.urlHint': 'Browsers block direct clicks — copy and paste into a new tab.',
+                    'step1.title': 'Download & Unzip',
+                    'step1.desc': 'Download the ZIP and extract the folder.',
+                    'step2.title': 'Open Extensions',
+                    'step2.desc': 'Copy the URL, paste in a new tab, press Enter.',
+                    'step3.title': 'Developer Mode → Load',
+                    'step3.desc': 'Turn on Developer mode → Load unpacked → pick the folder.',
+                    'step4.title': 'Refresh X & Start',
+                    'step4.desc': 'Refresh x.com (F5 / Cmd+R) and confirm the notice.',
+                    'mock.devMode': 'Developer mode',
+                    'mock.loadUnpacked': 'Load unpacked',
+                    'features.eyebrow': 'FEATURES',
+                    'features.title': 'What can it do?',
+                    'feat1.title': 'Post Lock',
+                    'feat1.desc': 'Locked posts disable select & delete and persist locally.',
+                    'feat2.title': 'Bulk Delete',
+                    'feat2.desc': 'Select posts; deletes smoothly after each pacing bar fills.',
+                    'feat3.title': 'Stats & Table',
+                    'feat3.desc': 'Toolbar popup with charts, protected links table, and JSON backup.',
+                    'feat4.title': '10 Languages (i18n)',
+                    'feat4.desc': 'Plain-text .properties bundles let anyone add a language.',
+                    'rate.title': 'Rate-Limit Safety',
+                    'rate.r1': 'Initial lead bar before first delete',
+                    'rate.r2': 'Random delay between deletions',
+                    'rate.r3': 'Automatic cooldown pause',
+                    'rate.r4': 'Auto-pause on consecutive errors',
+                    'i18n.title': 'Plain-Text Translations (i18n/*.properties)',
+                    'faq.eyebrow': 'FAQ',
+                    'faq.title': 'Frequently Asked Questions',
+                    'faq1.q': 'Does it collect my data or password?',
+                    'faq1.a': 'No. Zero external requests; settings stay solely in chrome.storage.local.',
+                    'faq2.q': 'Can deleted posts be recovered?',
+                    'faq2.a': 'No. X deletions are permanent. Lock important posts first.',
+                    'faq3.q': 'Why can\'t I click chrome://extensions?',
+                    'faq3.a': 'Browsers block internal URL clicks for security. Copy and paste it.',
+                    'faq4.q': 'How do I update?',
+                    'faq4.a': 'Extract the new ZIP over the same folder and click Reload (↻).',
+                    'faq5.q': 'How do I add a language?',
+                    'faq5.a': 'Copy i18n/i18n.properties, translate it, and add it to languages.json.',
+                    'legal.badge': '⚠️ Legal Notice',
+                    'legal.body': 'Unofficial, free, open-source tool not affiliated with X Corp. (all X Corp. trademarks belong to their respective owner; no X logos used). Not a scraper, crawler, or bot; collects no data and makes zero external requests. Strictly for personal/educational use on your own account. X\'s Terms of Service restrict non-API automation; all account and irreversible deletion risks belong solely to the user. Provided "AS IS" under the MIT License with prompt good-faith modification/removal on rights-holder notice.',
+                    'footer.note': 'Personal local use only • No external servers or tracking'
+                }
+            };
+
+            let lang = 'en';
+            let demoAccepted = false;
+            let demoBusy = false;
+            let demoCancel = false;
+            let demoFilter = 'all';
+            let demoPosts = [];
+
+            function t(key, params = []) {
+                const str = (DICT[lang] && DICT[lang][key]) || DICT.en[key] || key;
+                return str.replace(/\{(\d+)\}/g, (m, i) => (params[Number(i)] !== undefined ? String(params[Number(i)]) : m));
+            }
+
+            function applyPageLanguage() {
+                document.documentElement.lang = lang;
+                document.querySelectorAll('[data-i18n]').forEach((el) => {
+                    const key = el.getAttribute('data-i18n');
+                    const val = (DICT[lang] && DICT[lang][key]) || DICT.en[key];
+                    if (val !== undefined) el.textContent = val;
+                });
+                const toggle = document.getElementById('lang-toggle');
+                if (toggle) toggle.textContent = lang === 'tr' ? 'EN' : 'TR';
+                const pill = document.getElementById('demo-lang-pill');
+                if (pill) pill.textContent = lang.toUpperCase();
+                renderDemo();
+            }
+
+            function resetDemo() {
+                demoCancel = true;
+                demoBusy = false;
+                demoPosts = [
+                    { id: '1', key: 'demo.post1', time: '2h', initial: 'A', color: '#55acee', protected: true, selected: false },
+                    { id: '2', key: 'demo.post2', time: '1d', initial: 'A', color: '#3b94d9', protected: false, selected: false },
+                    { id: '3', key: 'demo.post3', time: '3d', initial: 'A', color: '#17bf63', protected: false, selected: false }
+                ];
+                const wrap = document.getElementById('demo-progress-wrap');
+                if (wrap) wrap.classList.add('hidden');
+                setDemoStatus(t('demo.ready'));
+                renderDemo();
+            }
+
+            function setDemoStatus(text) {
+                const el = document.getElementById('demo-status');
+                if (el) el.textContent = text;
+            }
+
+            function renderDemo() {
+                const feed = document.getElementById('demo-feed');
+                const disclaimer = document.getElementById('demo-disclaimer');
+                const bulkBtn = document.getElementById('demo-bulk-btn');
+                if (!feed || !disclaimer || !bulkBtn) return;
+
+                disclaimer.classList.toggle('hidden', demoAccepted);
+                feed.innerHTML = '';
+
+                if (demoPosts.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'demo-empty';
+                    empty.textContent = t('demo.empty');
+                    feed.appendChild(empty);
+                } else {
+                    const visiblePosts = demoFilter === 'old' ? demoPosts.filter((p) => p.time !== '2h') : demoPosts;
+                    const readyCount = visiblePosts.filter((p) => !p.protected).length;
+                    const protCount = visiblePosts.filter((p) => p.protected).length;
+                    const dryEl = document.getElementById('demo-dry-run');
+                    if (dryEl) dryEl.textContent = t('demo.dryRun', [readyCount, protCount]);
+
+                    for (const post of visiblePosts) {
+                        const card = document.createElement('article');
+                        card.className = 'demo-post';
+                        if (post.protected) card.classList.add('is-protected');
+                        if (post.selected) card.classList.add('is-selected');
+
+                        const avatar = document.createElement('div');
+                        avatar.className = 'demo-avatar';
+                        avatar.style.background = post.color;
+                        avatar.textContent = post.initial;
+
+                        const bodyWrap = document.createElement('div');
+                        bodyWrap.className = 'demo-post-body';
+
+                        const head = document.createElement('div');
+                        head.className = 'demo-post-head';
+
+                        const author = document.createElement('div');
+                        author.className = 'demo-author';
+                        author.innerHTML = `<span class="demo-author-name">Alex</span><span class="demo-author-handle">@alex_dev · ${post.time}</span>`;
+
+                        const actions = document.createElement('div');
+                        actions.className = 'demo-card-actions';
+
+                        const selBtn = document.createElement('button');
+                        selBtn.type = 'button';
+                        selBtn.className = `demo-icon-btn ${post.selected ? 'selected' : ''}`;
+                        selBtn.innerHTML = post.selected ? ICONS.check : ICONS.empty;
+                        selBtn.disabled = post.protected || demoBusy;
+                        selBtn.addEventListener('click', () => {
+                            post.selected = !post.selected;
+                            renderDemo();
+                        });
+
+                        const lockBtn = document.createElement('button');
+                        lockBtn.type = 'button';
+                        lockBtn.className = `demo-icon-btn ${post.protected ? 'protected' : ''}`;
+                        lockBtn.innerHTML = post.protected ? ICONS.lock : ICONS.unlock;
+                        lockBtn.disabled = demoBusy;
+                        lockBtn.addEventListener('click', () => {
+                            post.protected = !post.protected;
+                            if (post.protected) post.selected = false;
+                            renderDemo();
+                        });
+
+                        const delBtn = document.createElement('button');
+                        delBtn.type = 'button';
+                        delBtn.className = 'demo-icon-btn del';
+                        delBtn.innerHTML = ICONS.trash;
+                        delBtn.disabled = !demoAccepted || post.protected || demoBusy;
+                        delBtn.addEventListener('click', () => {
+                            demoPosts = demoPosts.filter((p) => p.id !== post.id);
+                            setDemoStatus(t('demo.done', [1]));
+                            renderDemo();
+                        });
+
+                        actions.append(selBtn, lockBtn, delBtn);
+                        head.append(author, actions);
+
+                        const text = document.createElement('p');
+                        text.className = 'demo-post-text';
+                        text.textContent = t(post.key);
+
+                        const meta = document.createElement('div');
+                        meta.className = 'demo-post-meta';
+                        meta.innerHTML = '<span>↩</span><span>⇄</span><span>★</span><span>•••</span>';
+
+                        bodyWrap.append(head, text, meta);
+                        card.append(avatar, bodyWrap);
+                        feed.appendChild(card);
+                    }
+                }
+
+                const selectedCount = demoPosts.filter((p) => p.selected && !p.protected).length;
+                if (demoBusy) {
+                    bulkBtn.classList.remove('hidden');
+                    bulkBtn.classList.add('stopping');
+                    bulkBtn.disabled = false;
+                    bulkBtn.innerHTML = `${ICONS.stop}<span>${t('demo.stop')}</span>`;
+                } else if (selectedCount > 0) {
+                    bulkBtn.classList.remove('hidden', 'stopping');
+                    bulkBtn.disabled = !demoAccepted;
+                    bulkBtn.innerHTML = `${ICONS.trash}<span>${selectedCount}</span>`;
+                    setDemoStatus(t('demo.selected', [selectedCount]));
+                } else {
+                    bulkBtn.classList.add('hidden');
+                    bulkBtn.classList.remove('stopping');
+                    setDemoStatus(t('demo.ready'));
+                }
+            }
+
+            function animateStepBar(durationMs) {
+                return new Promise((resolve) => {
+                    const fill = document.getElementById('demo-step-fill');
+                    const start = Date.now();
+                    const tick = () => {
+                        if (demoCancel) return resolve(false);
+                        const pct = Math.min(100, ((Date.now() - start) / durationMs) * 100);
+                        if (fill) fill.style.width = `${pct}%`;
+                        if (pct >= 100) resolve(true);
+                        else setTimeout(tick, 50);
+                    };
+                    tick();
+                });
+            }
+
+            async function runDemoBulk() {
+                if (demoBusy) {
+                    demoCancel = true;
+                    return;
+                }
+                const queue = demoPosts.filter((p) => p.selected && !p.protected).map((p) => p.id);
+                if (queue.length === 0 || !demoAccepted) return;
+
+                demoBusy = true;
+                demoCancel = false;
+
+                const wrap = document.getElementById('demo-progress-wrap');
+                const overallFill = document.getElementById('demo-overall-fill');
+                const meta = document.getElementById('demo-progress-meta');
+                if (wrap) wrap.classList.remove('hidden');
+
+                let deleted = 0;
+                const total = queue.length;
+                renderDemo();
+
+                for (let i = 0; i < queue.length; i++) {
+                    setDemoStatus(t('demo.waiting', [i + 1, total]));
+                    if (meta) meta.textContent = `${deleted}/${total}`;
+                    const ok = await animateStepBar(1100);
+                    if (!ok) break;
+
+                    demoPosts = demoPosts.filter((p) => p.id !== queue[i]);
+                    deleted += 1;
+                    const pct = Math.round((deleted / total) * 100);
+                    if (overallFill) overallFill.style.width = `${pct}%`;
+                    if (meta) meta.textContent = `${deleted}/${total} (${pct}%)`;
+                    renderDemo();
+                }
+
+                const wasCancelled = demoCancel;
+                demoBusy = false;
+                demoCancel = false;
+                setDemoStatus(wasCancelled ? t('demo.stopped') : t('demo.done', [deleted]));
+                renderDemo();
+
+                setTimeout(() => {
+                    if (!demoBusy && wrap) {
+                        wrap.classList.add('hidden');
+                        const stepFill = document.getElementById('demo-step-fill');
+                        if (stepFill) stepFill.style.width = '0%';
+                        if (overallFill) overallFill.style.width = '0%';
+                    }
+                }, 1800);
+            }
+
+            async function copyText(text) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                } catch {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    ta.remove();
+                }
+            }
+
+            function initEvents() {
+                const filterBtns = document.querySelectorAll('[data-demo-filter]');
+                filterBtns.forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        filterBtns.forEach((b) => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        demoFilter = btn.getAttribute('data-demo-filter') || 'all';
+                        renderDemo();
+                    });
+                });
+
+                // Auto-detect Chromium browser for the URL helper
+                const ua = navigator.userAgent || '';
+                const detectedUrl = ua.includes('Edg/')
+                    ? 'edge://extensions'
+                    : ua.includes('OPR/')
+                        ? 'opera://extensions'
+                        : navigator.brave
+                            ? 'brave://extensions'
+                            : 'chrome://extensions';
+                const detectedTab = Array.from(tabs).find((tEl) => tEl.getAttribute('data-url') === detectedUrl);
+                if (detectedTab) detectedTab.click();
+
+                document.getElementById('lang-toggle')?.addEventListener('click', () => {
+                    localStorage.setItem('etdDocsLang', 'tr');
+                    window.location.href = '../';
+                });
+
+                document.getElementById('demo-accept-btn')?.addEventListener('click', () => {
+                    demoAccepted = true;
+                    renderDemo();
+                });
+
+                document.getElementById('demo-bulk-btn')?.addEventListener('click', runDemoBulk);
+                document.getElementById('demo-reset-btn')?.addEventListener('click', resetDemo);
+
+                const navLinks = document.querySelectorAll('.nav-link');
+                navLinks.forEach((link) => {
+                    link.addEventListener('click', () => {
+                        navLinks.forEach((l) => l.classList.remove('active'));
+                        link.classList.add('active');
+                    });
+                });
+
+                const tabs = document.querySelectorAll('.url-tab');
+                const urlCode = document.getElementById('selected-ext-url');
+                const mockAddr = document.getElementById('mock-addr-text');
+                const copyBtn = document.getElementById('copy-url-btn');
+
+                tabs.forEach((tab) => {
+                    tab.addEventListener('click', () => {
+                        tabs.forEach((tEl) => tEl.classList.remove('active'));
+                        tab.classList.add('active');
+                        const url = tab.getAttribute('data-url');
+                        if (urlCode) urlCode.textContent = url;
+                        if (mockAddr) mockAddr.textContent = url;
+                    });
+                });
+
+                const triggerCopy = async () => {
+                    await copyText(urlCode?.textContent || 'chrome://extensions');
+                    if (copyBtn) {
+                        copyBtn.textContent = t('install.copied');
+                        setTimeout(() => {
+                            copyBtn.textContent = t('install.copyBtn');
+                        }, 1600);
+                    }
+                };
+
+                copyBtn?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    triggerCopy();
+                });
+                document.querySelector('.url-copy-row')?.addEventListener('click', triggerCopy);
+                document.querySelector('.mock-addr')?.addEventListener('click', triggerCopy);
+            }
+
+            initEvents();
+            resetDemo();
+            applyPageLanguage();
+        })();
+    </script>
+</body>
+</html>

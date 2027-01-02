@@ -35,6 +35,9 @@
             <span data-i18n="popup.tabProtected">Protected</span>
             <span id="tab-protected-badge" class="tab-badge">0</span>
         </button>
+        <button type="button" class="tab-btn" data-tab="archive" role="tab" aria-selected="false">
+            <span data-i18n="popup.tabArchive">Archive</span>
+        </button>
         <button type="button" class="tab-btn" data-tab="settings" role="tab" aria-selected="false">
             <span data-i18n="popup.tabSettings">Settings</span>
         </button>
@@ -137,6 +140,65 @@
             </div>
         </section>
 
+        <!-- ARCHIVE TAB -->
+        <section id="panel-archive" class="tab-panel">
+            <div class="card tool-card">
+                <p class="archive-hint" data-i18n="popup.archiveHint">Load your local X archive (.zip) or tweets.js file. Nothing is uploaded.</p>
+                <div class="add-row">
+                    <button type="button" id="archive-pick-btn" class="btn-sky btn-xs" data-i18n="popup.archivePickBtn">Choose .zip / .js</button>
+                    <input type="file" id="archive-file-input" accept=".zip,.js,.json" class="hidden">
+                    <span id="archive-status" class="archive-status"></span>
+                </div>
+            </div>
+
+            <div id="archive-filters-card" class="card filter-card hidden">
+                <div class="filter-grid">
+                    <label class="filter-field">
+                        <span data-i18n="popup.filterAfter">From date</span>
+                        <input type="date" id="filter-after" class="input">
+                    </label>
+                    <label class="filter-field">
+                        <span data-i18n="popup.filterBefore">To date</span>
+                        <input type="date" id="filter-before" class="input">
+                    </label>
+                    <label class="filter-field">
+                        <span data-i18n="popup.filterKeyword">Keyword</span>
+                        <input type="text" id="filter-keyword" class="input" placeholder="keyword...">
+                    </label>
+                    <label class="filter-field">
+                        <span data-i18n="popup.filterMaxLikes">Max likes</span>
+                        <input type="number" id="filter-max-likes" class="input" min="0" placeholder="∞">
+                    </label>
+                    <label class="filter-field">
+                        <span data-i18n="popup.filterType">Type</span>
+                        <select id="filter-type" class="select">
+                            <option value="all" data-i18n="popup.filterTypeAll">All</option>
+                            <option value="original" data-i18n="popup.filterTypeOriginal">Original</option>
+                            <option value="replies" data-i18n="popup.filterTypeReplies">Replies</option>
+                            <option value="reposts" data-i18n="popup.filterTypeReposts">Reposts</option>
+                        </select>
+                    </label>
+                    <label class="filter-field">
+                        <span data-i18n="popup.filterMedia">Media</span>
+                        <select id="filter-media" class="select">
+                            <option value="all" data-i18n="popup.filterMediaAll">All</option>
+                            <option value="only" data-i18n="popup.filterMediaOnly">With media</option>
+                            <option value="none" data-i18n="popup.filterMediaNone">No media</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div id="dry-run-summary" class="dry-run-bar"></div>
+                <ul id="archive-preview-list" class="recent-list"></ul>
+
+                <div class="footer-bar">
+                    <button type="button" id="archive-export-btn" class="btn-outline btn-xs" data-i18n="popup.exportMatchedBtn">Export CSV</button>
+                    <button type="button" id="archive-queue-btn" class="btn-sky btn-xs push-end"></button>
+                </div>
+                <div id="archive-feedback" class="feedback hidden"></div>
+            </div>
+        </section>
+
         <!-- SETTINGS TAB -->
         <section id="panel-settings" class="tab-panel">
             <div class="card setting-list">
@@ -154,6 +216,24 @@
                 <div class="setting-row">
                     <strong data-i18n="popup.settingLang">Language</strong>
                     <select id="setting-lang" class="select"></select>
+                </div>
+
+                <div class="setting-row">
+                    <strong data-i18n="popup.settingMode">Action mode</strong>
+                    <select id="setting-mode" class="select">
+                        <option value="delete" data-i18n="popup.modeDelete">Delete posts</option>
+                        <option value="unrepost" data-i18n="popup.modeUnrepost">Undo reposts</option>
+                        <option value="unlike" data-i18n="popup.modeUnlike">Remove likes</option>
+                    </select>
+                </div>
+
+                <div class="setting-row">
+                    <strong data-i18n="popup.settingBackup">Auto backup before bulk run</strong>
+                    <select id="setting-backup" class="select">
+                        <option value="off" data-i18n="popup.backupOff">Off</option>
+                        <option value="json" data-i18n="popup.backupJson">JSON</option>
+                        <option value="csv" data-i18n="popup.backupCsv">CSV</option>
+                    </select>
                 </div>
             </div>
 
@@ -192,9 +272,19 @@
                 <button type="button" id="reset-stats-btn" class="btn-danger-outline btn-xs" data-i18n="popup.resetStatsBtn">Reset stats</button>
             </div>
 
+            <div class="card setting-list">
+                <strong class="mini-head" data-i18n="popup.shortcutsTitle">Keyboard shortcuts</strong>
+                <p class="shortcuts-text" data-i18n="popup.shortcutsBody">Shift+Click: Range select · L: Protect open post · Ctrl/Cmd+Shift+A: Select visible · Esc: Close menu</p>
+                <div class="setting-row">
+                    <button type="button" id="copy-diag-btn" class="btn-outline btn-xs" data-i18n="popup.diagBtn">Copy diagnostic report</button>
+                    <span id="diag-feedback" class="feedback hidden"></span>
+                </div>
+            </div>
+
             <footer class="popup-footer">
                 <a href="https://x.com" target="_blank" rel="noopener noreferrer" class="btn-sky btn-xs" data-i18n="popup.openX">Open X</a>
                 <div class="footer-links">
+                    <a href="https://ismntr.github.io/easy-post-deleter/privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a> ·
                     <a href="https://github.com/ismntr/easy-post-deleter" target="_blank" rel="noopener noreferrer">GitHub</a> ·
                     <a href="https://github.com/ismntr/easy-post-deleter/blob/main/DISCLAIMER.md" target="_blank" rel="noopener noreferrer">Disclaimer</a>
                 </div>
@@ -203,6 +293,7 @@
     </main>
 
     <script src="i18n.js"></script>
+    <script src="archive.js"></script>
     <script src="popup.js"></script>
 </body>
 </html>

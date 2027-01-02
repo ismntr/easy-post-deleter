@@ -7,7 +7,8 @@
         checkboxEmpty: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/></svg>',
         stop: '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>',
         clear: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
-        close: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+        close: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+        download: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
     };
 
     const DELETE_LABELS = new Set([
@@ -91,10 +92,25 @@
     const COOLDOWN_MS = 15 * 60 * 1000;
     const MAX_CONSECUTIVE_FAILURES = 3;
 
+    const UNREPOST_LABELS = new Set([
+        'undo repost',
+        'undo retweet',
+        'yeniden gönderiyi geri al',
+        'deshacer republicación',
+        'annuler la republication',
+        'repost rückgängig machen',
+        'desfazer republicação',
+        'отменить репост',
+        'إلغاء إعادة النشر',
+        'リポストを取り消す',
+        '取消转帖'
+    ]);
+
     const DEFAULT_SETTINGS = {
         minDelaySec: 4.5,
         maxDelaySec: 7.5,
-        cooldownBatch: 40
+        cooldownBatch: 40,
+        autoBackup: 'off'
     };
 
     const STORAGE_KEYS = {
@@ -106,7 +122,8 @@
         language: 'etdLanguage',
         disclaimerAccepted: 'etdDisclaimerAccepted',
         stats: 'etdStats',
-        settings: 'etdSettings'
+        settings: 'etdSettings',
+        actionMode: 'etdActionMode'
     };
 
     const state = {
@@ -121,12 +138,20 @@
         currentOpenTweetId: null,
         isLangMenuOpen: false,
         disclaimerAccepted: false,
+        actionMode: 'delete',
+        lastSelectedTweetId: null,
         settings: { ...DEFAULT_SETTINGS }
     };
+
+    const processedContainers = new WeakSet();
+    const containerIdCache = new WeakMap();
+    const perfStats = { scans: 0, totalMs: 0, lastMs: 0 };
 
     let panelEl = null;
     let lockBtn = null;
     let deleteBtn = null;
+    let backupBtn = null;
+    let modeBadgeEl = null;
     let bulkBtn = null;
     let clearBtn = null;
     let langBtn = null;
@@ -142,8 +167,10 @@
 
     let statusResetTimer = null;
     let progressHideTimer = null;
-    let refreshRafId = null;
+    let refreshScheduled = false;
     let isBulkLoopRunning = false;
+    let primaryObserver = null;
+    let observedRoot = null;
 
     function t(key, params = []) {
         if (window.ETDi18n && typeof window.ETDi18n.t === 'function') {
@@ -233,7 +260,75 @@
         const min = Math.max(3, Math.min(30, Number(raw?.minDelaySec) || DEFAULT_SETTINGS.minDelaySec));
         const max = Math.max(min + 1, Math.min(60, Number(raw?.maxDelaySec) || DEFAULT_SETTINGS.maxDelaySec));
         const batch = Math.max(10, Math.min(50, Math.round(Number(raw?.cooldownBatch) || DEFAULT_SETTINGS.cooldownBatch)));
-        return { minDelaySec: min, maxDelaySec: max, cooldownBatch: batch };
+        const autoBackup = ['off', 'json', 'csv'].includes(raw?.autoBackup) ? raw.autoBackup : 'off';
+        return { minDelaySec: min, maxDelaySec: max, cooldownBatch: batch, autoBackup };
+    }
+
+    function detectPageTheme() {
+        const bg = window.getComputedStyle(document.body).backgroundColor || '';
+        const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        if (!m) return 'dark';
+        const r = Number(m[1]);
+        const g = Number(m[2]);
+        const b = Number(m[3]);
+        const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        if (luminance > 180) return 'light';
+        if (luminance > 12) return 'dim';
+        return 'dark';
+    }
+
+    function syncTheme() {
+        if (!panelEl) return;
+        const theme = detectPageTheme();
+        if (panelEl.dataset.theme !== theme) {
+            panelEl.dataset.theme = theme;
+        }
+    }
+
+    function csvCell(value) {
+        const str = String(value ?? '').replace(/"/g, '""');
+        return `"${str}"`;
+    }
+
+    function downloadQueueBackup(queue, format = 'json') {
+        const ids = Array.isArray(queue) && queue.length > 0 ? queue : Array.from(state.selectedIds);
+        if (ids.length === 0) return;
+
+        const rows = ids.map((id) => {
+            const el = findTweetElementById(id);
+            const snippet = el ? extractTweetSnippet(el) : '';
+            return {
+                id,
+                url: `https://x.com/i/status/${id}`,
+                snippet,
+                backedUpAt: new Date().toISOString()
+            };
+        });
+
+        let blob;
+        let filename;
+        const stamp = new Date().toISOString().slice(0, 10);
+        if (format === 'csv') {
+            const header = 'id,url,snippet,backedUpAt';
+            const body = rows.map((r) => [csvCell(r.id), csvCell(r.url), csvCell(r.snippet), csvCell(r.backedUpAt)].join(','));
+            blob = new Blob([[header, ...body].join('\n')], { type: 'text/csv;charset=utf-8' });
+            filename = `easy-post-deleter-backup-${stamp}.csv`;
+        } else {
+            blob = new Blob(
+                [JSON.stringify({ exportedAt: new Date().toISOString(), mode: state.actionMode, count: rows.length, posts: rows }, null, 2)],
+                { type: 'application/json' }
+            );
+            filename = `easy-post-deleter-backup-${stamp}.json`;
+        }
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function getTodayKey() {
@@ -645,18 +740,60 @@
         syncUI();
     }
 
-    function toggleSelectTweet(tweetId) {
+    function toggleSelectTweet(tweetId, isShiftKey = false) {
         if (!tweetId || state.protectedIds.has(tweetId) || state.activeJob?.active) return;
+
+        if (isShiftKey && state.lastSelectedTweetId && state.lastSelectedTweetId !== tweetId) {
+            const containers = getTweetContainers();
+            const orderedIds = containers
+                .map((el) => containerIdCache.get(el) || getTweetId(el))
+                .filter(Boolean);
+            const fromIdx = orderedIds.indexOf(state.lastSelectedTweetId);
+            const toIdx = orderedIds.indexOf(tweetId);
+            if (fromIdx !== -1 && toIdx !== -1) {
+                const start = Math.min(fromIdx, toIdx);
+                const end = Math.max(fromIdx, toIdx);
+                for (let i = start; i <= end; i++) {
+                    const id = orderedIds[i];
+                    if (id && !state.protectedIds.has(id)) {
+                        state.selectedIds.add(id);
+                    }
+                }
+                state.lastSelectedTweetId = tweetId;
+                saveSelectedIds();
+                syncAllCardsUI();
+                syncUI();
+                return;
+            }
+        }
 
         if (state.selectedIds.has(tweetId)) {
             state.selectedIds.delete(tweetId);
         } else {
             state.selectedIds.add(tweetId);
         }
+        state.lastSelectedTweetId = tweetId;
 
         saveSelectedIds();
         syncAllCardsUI();
         syncUI();
+    }
+
+    function selectAllVisibleUnprotected() {
+        if (state.activeJob?.active) return;
+        const containers = getTweetContainers();
+        let added = 0;
+        for (const el of containers) {
+            const id = containerIdCache.get(el) || getTweetId(el);
+            if (!id || state.protectedIds.has(id) || state.selectedIds.has(id)) continue;
+            state.selectedIds.add(id);
+            added += 1;
+        }
+        if (added > 0) {
+            saveSelectedIds();
+            syncAllCardsUI();
+            syncUI();
+        }
     }
 
     function closeLangMenu() {
@@ -801,6 +938,21 @@
         panelEl.dir = window.ETDi18n && window.ETDi18n.isRtl() ? 'rtl' : 'ltr';
         panelEl.classList.toggle('etd-hidden', !state.isVisible);
         panelEl.classList.toggle('etd-post-protected', isOpenProtected);
+        syncTheme();
+
+        if (modeBadgeEl) {
+            const showMode = state.actionMode !== 'delete';
+            modeBadgeEl.classList.toggle('etd-hidden', !showMode);
+            if (showMode) {
+                modeBadgeEl.textContent =
+                    state.actionMode === 'unrepost' ? t('popup.modeUnrepost') : t('popup.modeUnlike');
+            }
+        }
+
+        if (backupBtn) {
+            backupBtn.classList.toggle('etd-hidden', selectedCount === 0 || isBulkActive);
+            setBtnTitle(backupBtn, t('btn.backupQueue'));
+        }
 
         if (!state.isVisible) {
             closeLangMenu();
@@ -1042,6 +1194,110 @@
         }
     }
 
+    async function runUnrepostSequence(article, tweetId = null, options = {}) {
+        const { silentStatus = false } = options;
+        if (!state.disclaimerAccepted) {
+            if (!silentStatus) setStatus(t('disclaimer.accept'), true, 1800);
+            return { ok: false, reason: 'disclaimer_required' };
+        }
+        const resolvedId = tweetId || getTweetId(article);
+        if (resolvedId && state.protectedIds.has(resolvedId)) {
+            if (!silentStatus) setStatus(t('error.protectedPost'), true, 1800);
+            return { ok: false, reason: 'protected' };
+        }
+        if (state.isBusy) return { ok: false, reason: 'busy' };
+
+        const btn = article.querySelector('[data-testid="unretweet"]');
+        if (!btn) {
+            if (!silentStatus) setStatus(t('error.unrepostNotFound'), true, 2000);
+            return { ok: false, reason: 'no_repost_btn' };
+        }
+
+        clearStatusTimer();
+        state.isBusy = true;
+        if (!silentStatus) syncUI();
+        let result = { ok: false, reason: 'unknown' };
+        try {
+            btn.click();
+            const confirmBtn = await waitForCondition(() => {
+                const direct = document.querySelector('[data-testid="unretweetConfirm"]');
+                if (direct) return direct;
+                return Array.from(document.querySelectorAll('[role="menuitem"]')).find((item) =>
+                    UNREPOST_LABELS.has((item.textContent || '').trim().toLowerCase())
+                ) || null;
+            }, 2200);
+            if (!confirmBtn) {
+                if (!silentStatus) setStatus(t('error.confirmDidNotOpen'), true);
+                return { ok: false, reason: 'no_confirm' };
+            }
+            await sleep(80);
+            confirmBtn.click();
+            if (resolvedId && state.selectedIds.delete(resolvedId)) saveSelectedIds();
+            recordDeletionStat(resolvedId);
+            if (!silentStatus) setStatus(t('status.unreposted'));
+            result = { ok: true };
+            return result;
+        } finally {
+            state.isBusy = false;
+            syncAllCardsUI();
+            if (!silentStatus) {
+                clearStatusTimer();
+                statusResetTimer = setTimeout(() => {
+                    statusResetTimer = null;
+                    syncUI();
+                }, result.ok ? 1200 : 2200);
+            }
+        }
+    }
+
+    async function runUnlikeSequence(article, tweetId = null, options = {}) {
+        const { silentStatus = false } = options;
+        if (!state.disclaimerAccepted) {
+            if (!silentStatus) setStatus(t('disclaimer.accept'), true, 1800);
+            return { ok: false, reason: 'disclaimer_required' };
+        }
+        const resolvedId = tweetId || getTweetId(article);
+        if (resolvedId && state.protectedIds.has(resolvedId)) {
+            if (!silentStatus) setStatus(t('error.protectedPost'), true, 1800);
+            return { ok: false, reason: 'protected' };
+        }
+        if (state.isBusy) return { ok: false, reason: 'busy' };
+
+        const btn = article.querySelector('[data-testid="unlike"]');
+        if (!btn) {
+            if (!silentStatus) setStatus(t('error.unlikeNotFound'), true, 2000);
+            return { ok: false, reason: 'no_like_btn' };
+        }
+
+        clearStatusTimer();
+        state.isBusy = true;
+        if (!silentStatus) syncUI();
+        try {
+            btn.click();
+            await sleep(120);
+            if (resolvedId && state.selectedIds.delete(resolvedId)) saveSelectedIds();
+            recordDeletionStat(resolvedId);
+            if (!silentStatus) setStatus(t('status.unliked'));
+            return { ok: true };
+        } finally {
+            state.isBusy = false;
+            syncAllCardsUI();
+            if (!silentStatus) {
+                clearStatusTimer();
+                statusResetTimer = setTimeout(() => {
+                    statusResetTimer = null;
+                    syncUI();
+                }, 1200);
+            }
+        }
+    }
+
+    function runPostAction(article, tweetId = null, options = {}) {
+        if (state.actionMode === 'unrepost') return runUnrepostSequence(article, tweetId, options);
+        if (state.actionMode === 'unlike') return runUnlikeSequence(article, tweetId, options);
+        return runDeleteSequence(article, tweetId, options);
+    }
+
     async function startBulkDelete() {
         if (state.activeJob?.active || isBulkLoopRunning) {
             state.bulkCancelRequested = true;
@@ -1057,6 +1313,10 @@
         if (queue.length === 0) {
             setStatus(t('error.noDeletableSelected'), true, 2000);
             return;
+        }
+
+        if (state.settings.autoBackup === 'json' || state.settings.autoBackup === 'csv') {
+            downloadQueueBackup(queue, state.settings.autoBackup);
         }
 
         state.bulkCancelRequested = false;
@@ -1151,7 +1411,7 @@
                     targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     await sleep(320);
 
-                    const res = await runDeleteSequence(targetEl, tweetId, { silentStatus: true });
+                    const res = await runPostAction(targetEl, tweetId, { silentStatus: true });
                     if (res.ok) {
                         job.deleted += 1;
                         job.deletedSinceCooldown += 1;
@@ -1298,6 +1558,19 @@
             startBulkDelete();
         });
 
+        backupBtn = document.createElement('button');
+        backupBtn.id = 'etd-backup-btn';
+        backupBtn.type = 'button';
+        backupBtn.className = 'etd-btn etd-close etd-hidden';
+        backupBtn.innerHTML = ICONS.download;
+        backupBtn.addEventListener('click', () => {
+            downloadQueueBackup(Array.from(state.selectedIds), state.settings.autoBackup === 'csv' ? 'csv' : 'json');
+        });
+
+        modeBadgeEl = document.createElement('span');
+        modeBadgeEl.id = 'etd-mode-badge';
+        modeBadgeEl.className = 'etd-hidden';
+
         clearBtn = document.createElement('button');
         clearBtn.id = 'etd-clear-btn';
         clearBtn.type = 'button';
@@ -1341,7 +1614,7 @@
             syncUI();
         });
 
-        mainRow.append(lockBtn, deleteBtn, bulkBtn, clearBtn, statusEl, langBtn, closeBtn);
+        mainRow.append(lockBtn, deleteBtn, bulkBtn, backupBtn, clearBtn, modeBadgeEl, statusEl, langBtn, closeBtn);
 
         progressWrap = document.createElement('div');
         progressWrap.id = 'etd-progress-wrap';
@@ -1374,13 +1647,19 @@
     }
 
     function injectInlineControls() {
+        const t0 = performance.now();
         const articles = getTweetContainers();
         const isDetailKey = getStatusIdFromUrl() ? '1' : '0';
         for (const article of articles) {
             const replacedBoost = injectBoostReplacement(article);
-            const existing = article.querySelector('.etd-card-actions');
+            const existing = processedContainers.has(article)
+                ? article.querySelector('.etd-card-actions')
+                : article.querySelector('.etd-card-actions');
             if (existing) {
-                const currentId = getTweetId(article) || '';
+                processedContainers.add(article);
+                const cachedId = containerIdCache.get(article);
+                const currentId = cachedId || getTweetId(article) || '';
+                if (currentId) containerIdCache.set(article, currentId);
                 const prevId = existing.getAttribute('data-etd-tweet-id') || '';
                 if (replacedBoost || currentId !== prevId || existing.dataset.etdDetail !== isDetailKey) {
                     syncCardUI(existing, article);
@@ -1408,8 +1687,8 @@
             selectBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                const id = getTweetId(article) || bar.getAttribute('data-etd-tweet-id');
-                toggleSelectTweet(id);
+                const id = containerIdCache.get(article) || getTweetId(article) || bar.getAttribute('data-etd-tweet-id');
+                toggleSelectTweet(id, e.shiftKey);
             });
 
             const protectBtn = document.createElement('button');
@@ -1418,7 +1697,7 @@
             protectBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                const id = getTweetId(article) || bar.getAttribute('data-etd-tweet-id');
+                const id = containerIdCache.get(article) || getTweetId(article) || bar.getAttribute('data-etd-tweet-id');
                 toggleProtectTweet(id, article);
             });
 
@@ -1429,20 +1708,59 @@
             delBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                const id = getTweetId(article) || bar.getAttribute('data-etd-tweet-id');
-                runDeleteSequence(article, id);
+                const id = containerIdCache.get(article) || getTweetId(article) || bar.getAttribute('data-etd-tweet-id');
+                runPostAction(article, id);
             });
 
             bar.append(selectBtn, protectBtn, delBtn);
+            processedContainers.add(article);
+            const resolvedId = getTweetId(article) || '';
+            if (resolvedId) containerIdCache.set(article, resolvedId);
             syncCardUI(bar, article);
             target.container.insertBefore(bar, target.before);
         }
+
+        const elapsed = performance.now() - t0;
+        perfStats.scans += 1;
+        perfStats.totalMs += elapsed;
+        perfStats.lastMs = elapsed;
+    }
+
+    function getObserveRoot() {
+        return document.querySelector('[data-testid="primaryColumn"]') || document.querySelector('main') || document.body;
+    }
+
+    function attachPrimaryObserver() {
+        const nextRoot = getObserveRoot();
+        if (nextRoot === observedRoot && primaryObserver) return;
+        if (primaryObserver) primaryObserver.disconnect();
+        observedRoot = nextRoot;
+
+        primaryObserver = new MutationObserver((mutations) => {
+            for (const m of mutations) {
+                const target = m.target;
+                if (
+                    target &&
+                    target.nodeType === 1 &&
+                    (target.closest('#etd-panel') ||
+                        target.closest('.etd-card-actions') ||
+                        target.closest('.etd-boost-del-pill'))
+                ) {
+                    continue;
+                }
+                scheduleRefresh();
+                return;
+            }
+        });
+        primaryObserver.observe(observedRoot, { childList: true, subtree: true });
     }
 
     function scheduleRefresh() {
-        if (refreshRafId !== null) return;
-        refreshRafId = window.requestAnimationFrame(() => {
-            refreshRafId = null;
+        if (refreshScheduled) return;
+        refreshScheduled = true;
+        const run = () => {
+            refreshScheduled = false;
+            attachPrimaryObserver();
             injectInlineControls();
             if (window.location.href !== state.lastUrl) {
                 state.lastUrl = window.location.href;
@@ -1455,7 +1773,18 @@
                     syncUI();
                 }
             }
-        });
+        };
+        if (typeof window.requestIdleCallback === 'function') {
+            window.requestIdleCallback(run, { timeout: 120 });
+        } else {
+            window.requestAnimationFrame(run);
+        }
+    }
+
+    function isEditableTarget(el) {
+        if (!el || el.nodeType !== 1) return false;
+        const tag = el.tagName;
+        return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
     }
 
     document.addEventListener('click', (e) => {
@@ -1467,14 +1796,56 @@
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && state.isLangMenuOpen) {
             closeLangMenu();
+            return;
+        }
+        if (isEditableTarget(e.target)) return;
+
+        // L toggles Protect/Lock on the currently open post detail page
+        if ((e.key === 'l' || e.key === 'L') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+            refreshOpenTweetState();
+            if (state.currentOpenTweetId) {
+                e.preventDefault();
+                toggleProtectTweet(state.currentOpenTweetId, findOpenTweet());
+            }
+            return;
+        }
+
+        // Ctrl/Cmd + Shift + A selects all visible unprotected posts on timeline
+        if ((e.key === 'a' || e.key === 'A') && e.shiftKey && (e.ctrlKey || e.metaKey) && !getStatusIdFromUrl()) {
+            e.preventDefault();
+            selectAllVisibleUnprotected();
         }
     });
 
-    chrome.runtime.onMessage.addListener((msg) => {
-        if (msg && msg.type === 'ETD_TOGGLE_PANEL') {
+    chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+        if (!msg) return;
+        if (msg.type === 'ETD_TOGGLE_PANEL') {
             state.isVisible = !state.isVisible;
             saveVisible();
             syncUI();
+            return;
+        }
+        if (msg.type === 'ETD_GET_DIAGNOSTICS') {
+            const containers = getTweetContainers();
+            const carets = findCaretButtonsIn(document);
+            const boostCount = document.querySelectorAll('.etd-boost-del-pill, [data-testid="promoteButton"]').length;
+            const avgMs = perfStats.scans > 0 ? Number((perfStats.totalMs / perfStats.scans).toFixed(2)) : 0;
+            sendResponse({
+                version: chrome.runtime.getManifest?.().version || '1.2.0',
+                routeType: getStatusIdFromUrl() ? 'status_detail' : 'timeline',
+                theme: detectPageTheme(),
+                actionMode: state.actionMode,
+                observeRoot: observedRoot ? observedRoot.tagName.toLowerCase() : 'none',
+                containersFound: containers.length,
+                caretsFound: carets.length,
+                boostButtonsFound: boostCount,
+                protectedCount: state.protectedIds.size,
+                queuedCount: state.selectedIds.size,
+                avgScanMs: avgMs,
+                lastScanMs: Number(perfStats.lastMs.toFixed(2)),
+                totalScans: perfStats.scans
+            });
+            return true;
         }
     });
 
@@ -1494,6 +1865,10 @@
         }
         if (changes[STORAGE_KEYS.settings]) {
             state.settings = normalizeSettings(changes[STORAGE_KEYS.settings].newValue);
+        }
+        if (changes[STORAGE_KEYS.actionMode]) {
+            const nextMode = changes[STORAGE_KEYS.actionMode].newValue;
+            state.actionMode = ['delete', 'unrepost', 'unlike'].includes(nextMode) ? nextMode : 'delete';
         }
         if (changes[STORAGE_KEYS.selectedIds]) {
             const list = changes[STORAGE_KEYS.selectedIds].newValue;
@@ -1526,7 +1901,8 @@
             STORAGE_KEYS.bulkJob,
             STORAGE_KEYS.language,
             STORAGE_KEYS.disclaimerAccepted,
-            STORAGE_KEYS.settings
+            STORAGE_KEYS.settings,
+            STORAGE_KEYS.actionMode
         ],
         async (res) => {
             state.isVisible = typeof res[STORAGE_KEYS.visible] === 'boolean' ? res[STORAGE_KEYS.visible] : true;
@@ -1538,6 +1914,7 @@
             state.activeJob = res[STORAGE_KEYS.bulkJob] && res[STORAGE_KEYS.bulkJob].active ? res[STORAGE_KEYS.bulkJob] : null;
             state.disclaimerAccepted = Boolean(res[STORAGE_KEYS.disclaimerAccepted]);
             state.settings = normalizeSettings(res[STORAGE_KEYS.settings]);
+            state.actionMode = ['delete', 'unrepost', 'unlike'].includes(res[STORAGE_KEYS.actionMode]) ? res[STORAGE_KEYS.actionMode] : 'delete';
 
             const savedLang = typeof res[STORAGE_KEYS.language] === 'string' ? res[STORAGE_KEYS.language] : 'auto';
             if (window.ETDi18n) {
@@ -1546,6 +1923,7 @@
 
             createPanel();
             injectInlineControls();
+            attachPrimaryObserver();
 
             if (state.activeJob?.active && state.disclaimerAccepted) {
                 runBulkJobLoop();
@@ -1553,21 +1931,16 @@
         }
     );
 
-    const observer = new MutationObserver((mutations) => {
-        for (const m of mutations) {
-            const target = m.target;
-            if (
-                target &&
-                target.nodeType === 1 &&
-                (target.closest('#etd-panel') ||
-                    target.closest('.etd-card-actions') ||
-                    target.closest('.etd-boost-del-pill'))
-            ) {
-                continue;
-            }
+    // Lightweight theme observer on body attributes only (never subtree)
+    const themeObserver = new MutationObserver(() => syncTheme());
+    themeObserver.observe(document.body, { attributes: true, attributeFilter: ['style', 'class'] });
+
+    // Re-attach primaryObserver if X swaps out <main> during SPA transitions
+    const rootWatchObserver = new MutationObserver(() => {
+        if (!observedRoot || !observedRoot.isConnected) {
+            attachPrimaryObserver();
             scheduleRefresh();
-            return;
         }
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    rootWatchObserver.observe(document.body, { childList: true });
 })();

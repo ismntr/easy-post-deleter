@@ -1,0 +1,10 @@
+{
+    "extName": {
+        "message": "Easy Post Deleter",
+        "description": "Extension display name."
+    },
+    "extDescription": {
+        "message": "Защищайте важные посты и безопасно удаляйте свои массово. 100% локально, без слежки, 10 языков.",
+        "description": "Extension short description (max 132 chars)."
+    }
+}

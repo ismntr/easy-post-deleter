@@ -17,10 +17,12 @@ A clear and concise description of what happened.
 ## Expected behavior
 What you expected to happen.
 
-## Environment
-- Browser & version:
-- X interface language:
-- Page URL type (e.g., home timeline, profile, `/status/<id>`):
+## Diagnostic Report
+Open **Easy Post Deleter → Settings → Copy diagnostic report** and paste it below (contains zero personal data):
+
+```json
+paste here
+```
 
 ## Additional context
-Add screenshots or DevTools console output if helpful.
+Add screenshots if helpful.

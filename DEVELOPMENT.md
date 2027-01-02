@@ -6,85 +6,74 @@ Technical documentation for contributors and developers. For end-user installati
 
 ```text
 easy-post-deleter/
+├── _locales/              # Generated Chrome Web Store locales (10 languages)
 ├── docs/
 │   ├── .nojekyll          # Disables Jekyll on GitHub Pages
-│   └── index.html         # Single-file self-contained landing page + live demo
+│   ├── index.html         # Turkish atomic single-file landing page + SEO/JSON-LD
+│   ├── en/index.html      # English atomic single-file landing page + hreflang
+│   ├── privacy.html       # Standalone public HTTPS privacy policy (CWS URL)
+│   ├── og-preview.png     # Open Graph / social preview image (1200×630)
+│   ├── sitemap.xml        # Search engine sitemap
+│   └── robots.txt         # Crawler rules
 ├── i18n/
 │   ├── languages.json     # Language registry (code, native name, file, rtl)
 │   ├── i18n.properties    # Base English fallback bundle
 │   └── i18n_*.properties  # Localized bundles (tr, es, fr, de, pt, ru, ar, ja, zh)
-├── icons/
-│   ├── icon16.png
-│   ├── icon48.png
-│   └── icon128.png
+├── icons/                 # 16 / 48 / 128 px extension icons
+├── scripts/
+│   ├── build-locales.js   # Converts i18n/*.properties → _locales/*/messages.json
+│   ├── build-zip.js       # Builds clean CWS release ZIP into dist/
+│   └── validate.js        # Syntax, CSS, manifest, i18n, SEO & archive test suite
+├── store/
+│   ├── listing.md         # Copy-paste Chrome Web Store submission kit
+│   ├── promo-small-440x280.png
+│   └── screenshot-*.png   # 1280×800 CWS showcase screenshots
 ├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   │   ├── bug_report.md
-│   │   └── feature_request.md
-│   └── PULL_REQUEST_TEMPLATE.md
+│   ├── ISSUE_TEMPLATE/    # Bug report (with diagnostic section) & feature request
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   └── workflows/ci.yml   # GitHub Actions validate + release ZIP pipeline
+├── archive.js             # Zero-dependency ZIP/tweets.js parser & Dry-Run filter
 ├── background.js          # MV3 service worker (default storage initialization)
-├── content.js             # Content script (controls, protection, bulk queue)
+├── content.js             # Content script (controls, protection, multi-mode queue)
 ├── i18n.js                # Plain-text .properties parser & loader (window.ETDi18n)
-├── manifest.json          # Chrome Manifest V3 configuration
-├── popup.html             # Toolbar popup dashboard UI (CSP-safe)
-├── popup.css              # Popup light theme, charts & animations
-├── popup.js               # Popup stats, protected table, JSON import/export, settings
-├── styles.css             # Injected panel, inline controls & Boost-pill styles
-├── CHANGELOG.md
-├── CODE_OF_CONDUCT.md
-├── CONTRIBUTING.md
-├── DEVELOPMENT.md
-├── DISCLAIMER.md
-├── LICENSE
-├── PRIVACY.md
-└── README.md
+├── manifest.json          # Chrome Manifest V3 configuration (no host_permissions)
+├── popup.html / .css / .js# 4-tab toolbar dashboard (Stats, Protected, Archive, Settings)
+├── styles.css             # Theme-aware panel (light/dim/dark) & Boost pill styles
+└── CHANGELOG.md / CODE_OF_CONDUCT.md / CONTRIBUTING.md / DISCLAIMER.md / LICENSE / PRIVACY.md / README.md
 ```
 
-## Architecture
+## Architecture Highlights (v1.2.0)
 
-- **Manifest V3**, zero build step, zero external dependencies, zero network requests.
-- **`background.js`**: Initializes default keys in `chrome.storage.local` on `chrome.runtime.onInstalled`.
-- **`i18n.js`**: Loads `i18n/languages.json` and `i18n/*.properties` via `chrome.runtime.getURL(...)` (`web_accessible_resources`), parses SAPUI5/Fiori-style `key=value` entries with `{0}` positional placeholders, detects browser/page language when set to `auto`, and falls back to `i18n.properties` for any missing key.
-- **`content.js`**:
-  - Multi-strategy DOM detection: classic `data-testid="tweet"` / `caret`, semantic `<article>`, and a non-`<article>` fallback climbing from status/time anchors to the nearest container with exactly 1 menu trigger.
-  - **Boost replacement (React-safe):** hides X's `Boost`/`Promote` button via `.etd-replaced-boost` CSS instead of removing the React node, inserting a matching pill-shaped `.etd-boost-del-pill` right before it.
-  - **Detail-page mode:** on `/status/<id>` pages, hides the bulk-selection checkbox (`.etd-inline-select`) so only Lock + Delete remain visible.
-  - **Loop-free `MutationObserver`:** ignores mutations inside `#etd-panel`, `.etd-card-actions`, and `.etd-boost-del-pill`; only writes icons/titles when they actually change (`setBtnIcon`, `setBtnTitle`); stops `pointerdown`/`mousedown` propagation so card click handlers don't swallow button presses.
-- **`popup.*`**: Toolbar dashboard with animated KPI counters, 7-day bar chart, SVG donut chart, searchable Protected Posts table (URL, snippet, saved date, manual add, JSON export/import, 2-click Clear All), and pacing/language settings.
-- **`docs/index.html`**: Atomic single-file GitHub Pages bundle (CSS and JS inlined) to eliminate browser/CDN cache mismatches.
+- **Manifest V3 minimal permissions:** `host_permissions` removed; runs solely via `content_scripts.matches` + `web_accessible_resources` and `storage`.
+- **Localized store metadata:** `default_locale: "en"`, `__MSG_extName__`, `__MSG_extDescription__` generated from `i18n/*.properties` via `node scripts/build-locales.js` (strictly `<= 132` chars).
+- **Performance:** `MutationObserver` scoped to `primaryColumn`/`main` (auto re-attaches on SPA swaps), `WeakSet`/`WeakMap` caches, `requestIdleCallback` scheduling, and rolling scan metrics.
+- **Multi-mode queue:** `delete`, `unrepost`, and `unlike` dispatched via `runPostAction(...)` with rate-limit pacing, cooldowns, and optional automatic JSON/CSV pre-deletion backup.
+- **Keyboard shortcuts:** `Shift+Click` range select, `L` protect open post, `Ctrl/Cmd+Shift+A` select visible unprotected posts, `Esc` close menu.
+- **Auto theme adaptation:** Measures `document.body` luminance (`light` / `dim` / `dark`) and updates CSS variables on `#etd-panel`.
+- **Local archive import (`archive.js`):** Pure-JS ZIP Central Directory reader using native `DecompressionStream('deflate-raw')` (with Node `zlib` fallback for automated tests). Parses 10,000+ posts strictly in memory.
+- **Diagnostics:** `ETD_GET_DIAGNOSTICS` returns privacy-safe selector & timing counts (zero personal data).
 
-## Local Storage Schema (`chrome.storage.local`)
+## Local Commands
 
-| Key | Type | Purpose |
-| --- | --- | --- |
-| `etdVisible` | `boolean` | Floating panel visibility on X (`true` by default). |
-| `etdProtectedIds` | `string[]` | Post IDs marked as protected (never delete). |
-| `etdProtectedMeta` | `Record<string, { id, url, snippet, savedAt }>` | Preview metadata shown in the popup table. |
-| `etdSelectedIds` | `string[]` | Post IDs queued for bulk deletion. |
-| `etdBulkJob` | `object \| null` | Active bulk-delete queue & progress (removed on finish/stop). |
-| `etdStats` | `{ totalDeleted, dailyDeleted, recentHistory, lastDeletedAt }` | Local counters (30-day rolling daily map, last 30 items). |
-| `etdSettings` | `{ minDelaySec, maxDelaySec, cooldownBatch }` | Pacing bounds: min `3–20s`, max `4–30s`, batch `10–50`. |
-| `etdLanguage` | `string` | Selected UI locale (`auto` or code from `languages.json`). |
-| `etdDisclaimerAccepted` | `boolean` | One-time first-use disclaimer acknowledgment flag. |
+```bash
+# Regenerate Chrome Web Store _locales/ from i18n/*.properties
+node scripts/build-locales.js
+
+# Run full validation & 10,000-post archive ZIP test
+node scripts/validate.js
+
+# Build clean Chrome Web Store release ZIP (dist/easy-post-deleter-v1.2.0.zip)
+node scripts/build-zip.js
+```
 
 ## Adding a New Language (i18n)
 
-No JavaScript changes required:
 1. Copy `i18n/i18n.properties` to `i18n/i18n_<code>.properties`.
-2. Translate the values after `=` while keeping keys and `{0}`, `{1}`, `{2}` placeholders intact.
-3. Add an entry to `i18n/languages.json` (include `"rtl": true` for right-to-left scripts).
+2. Translate values after `=` while keeping keys, `{0}` placeholders, and `ext.description <= 132` chars.
+3. Add an entry to `i18n/languages.json` (include `"rtl": true` for RTL scripts).
+4. Run `node scripts/build-locales.js && node scripts/validate.js`.
 
-## Local Testing & Verification
+## GitHub Pages & CI/CD
 
-1. Load unpacked via `chrome://extensions` with **Developer mode** enabled.
-2. After edits, click **Reload (↻)** on the extension card and refresh `x.com`.
-3. Run syntax & parity checks before opening a PR:
-   ```bash
-   node --check background.js && node --check i18n.js && node --check content.js && node --check popup.js
-   ```
-
-## GitHub Pages Deployment
-
-In repository **Settings → Pages**:
-- **Source:** `Deploy from a branch`
-- **Branch:** `main`, folder: **`/docs`**
+- **Pages:** **Settings → Pages → Deploy from a branch → `main` / `/docs`**.
+- **CI:** Every push/PR runs `.github/workflows/ci.yml`; pushing a `v*` tag automatically attaches the built ZIP to a GitHub Release.

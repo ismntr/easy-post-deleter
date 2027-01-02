@@ -29,7 +29,7 @@ X gönderilerini koru, tek tıkla veya toplu sil. %100 yerel, açık kaynak.
 - **🔒 Koru:** Kilitli gönderide silme/seçim pasif olur, yerel hafızada saklanır.
 - **🗑️ Hızlı Sil:** Korumasız gönderide çöp kutusuna bas.
 - **☑️ Toplu Sil:** Gönderileri işaretle → paneldeki **çöp kutusu + sayı** butonuna bas → durum çubuğu doldukça siler (**Stop** ile durdur).
-- **🌐 Dil / Panel / İstatistik:** Eklenti ikonuna tıkla → **İstatistik grafikleri**, **Korunan gönderi tablosu** (link + JSON yedek) ve **Ayarlar**.
+- **🌐 Arşiv / Panel / İstatistik:** Eklenti ikonuna tıkla → **Arşiv (`.zip`/`tweets.js`) filtre & Dry-Run**, **İstatistik grafikleri**, **Korunanlar tablosu** (link + JSON yedek) ve **Ayarlar** (Sil / Unrepost / Unlike, otomatik yedek, tanılama).
 
 ## Hız Limiti Güvenliği
 
@@ -74,7 +74,7 @@ Protect important X posts, delete in one click or safely in bulk. 100% local, op
 - **🔒 Protect:** Locked posts disable select & delete and stay saved locally.
 - **🗑️ Quick Delete:** Click the trash icon on any unprotected post.
 - **☑️ Bulk Delete:** Check posts → click **trash + count** in the panel → deletes after each pacing bar fills (**Stop** anytime).
-- **🌐 Dashboard / Settings:** Click the toolbar icon for **stats & charts**, **protected posts table** (links + JSON backup), and **settings**.
+- **🌐 Archive / Dashboard / Settings:** Click the toolbar icon for **local `.zip`/`tweets.js` filters & Dry-Run**, **stats & charts**, **protected posts table**, and **settings** (Delete / Unrepost / Unlike, auto-backup, diagnostics).
 
 ### Rate-Limit Safety
 

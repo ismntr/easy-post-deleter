@@ -6,6 +6,7 @@
 
 🇬🇧 **[English below](#english)**
 
+[![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-Taray%C4%B1c%C4%B1ya_Ekle-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/easy-post-deleter/ejhghdffnbgmnofbpdehmibndbpcheom)
 [![İndir (ZIP)](https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_%C4%B0ND%C4%B0R_(ZIP)-Tek_T%C4%B1kla_%C4%B0ndir-f4212e?style=for-the-badge)](https://github.com/ismntr/easy-post-deleter/archive/refs/heads/main.zip)
 [![Görsel Rehber & Demo](https://img.shields.io/badge/%F0%9F%8C%90_WEB_S%C4%B0TES%C4%B0-G%C3%B6rsel_Kurulum_%26_Demo-00ba7c?style=for-the-badge)](https://ismntr.github.io/easy-post-deleter/)
 
@@ -53,8 +54,9 @@ X gönderilerini koru, tek tıkla veya toplu sil. %100 yerel, açık kaynak.
 
 ## English
 
+[![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-Add_to_Chrome-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/easy-post-deleter/ejhghdffnbgmnofbpdehmibndbpcheom)
 [![Download (ZIP)](https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_DOWNLOAD_(ZIP)-One--Click_Download-f4212e?style=for-the-badge)](https://github.com/ismntr/easy-post-deleter/archive/refs/heads/main.zip)
-[![Visual Guide & Demo](https://img.shields.io/badge/%F0%9F%8C%90_WEBSITE-Visual_Guide_%26_Demo-00ba7c?style=for-the-badge)](https://ismntr.github.io/easy-post-deleter/)
+[![Visual Guide & Demo](https://img.shields.io/badge/%F0%9F%8C%90_WEBSITE-Visual_Guide_%26_Demo-00ba7c?style=for-the-badge)](https://ismntr.github.io/easy-post-deleter/en/)
 
 Protect important X posts, delete in one click or safely in bulk. 100% local, open source.
 
